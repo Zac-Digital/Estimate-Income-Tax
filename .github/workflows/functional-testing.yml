@@ -51,19 +51,12 @@ jobs:
           cache-dependency-path: './test/IncomeTax.Presentation.Web.Functional/package-lock.json'
           node-version: 26
 
-      - name: Get Runner OS Version
-        id: os-version
-        shell: bash
-        run: |
-          . /etc/os-release
-          echo "version=${ID}-${VERSION_ID}" >> "$GITHUB_OUTPUT"
-
       - name: Browser Cache
         id: cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: '~/.cache/ms-playwright'
-          key: Playwright-${{ runner.os }}-${{ steps.os-version.outputs.version }}-${{ hashFiles('./test/IncomeTax.Presentation.Web.Functional/package-lock.json') }}
+          key: Playwright-${{ runner.os }}-${{ hashFiles('./test/IncomeTax.Presentation.Web.Functional/package-lock.json') }}
 
       - name: Install Dependencies
         working-directory: ./test/IncomeTax.Presentation.Web.Functional
