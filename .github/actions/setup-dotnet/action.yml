@@ -1,5 +1,5 @@
 name: Setup .NET
-description: .
+description: Install the .NET SDK for repository builds and checks.
 
 runs:
   using: composite

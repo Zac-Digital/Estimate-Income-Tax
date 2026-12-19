@@ -4,22 +4,28 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'src/IncomeTax.Presentation.Web/**'
-      - 'src/IncomeTax.Presentation.Web.Node/**'
+      - 'Caddyfile'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'compose.yaml'
+      - 'src/**'
       - 'test/IncomeTax.Presentation.Web.Functional/**'
       - '.github/workflows/functional-testing.yml'
-      - 'Dockerfile'
-      - 'compose.yaml'
   push:
     branches:
       - 'main'
     paths:
-      - 'src/IncomeTax.Presentation.Web/**'
-      - 'src/IncomeTax.Presentation.Web.Node/**'
+      - 'Caddyfile'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'Dockerfile'
+      - '.dockerignore'
+      - 'compose.yaml'
+      - 'src/**'
       - 'test/IncomeTax.Presentation.Web.Functional/**'
       - '.github/workflows/functional-testing.yml'
-      - 'Dockerfile'
-      - 'compose.yaml'
 
 concurrency:
   group: '${{ github.workflow }}-${{ github.ref }}'
@@ -36,7 +42,6 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.ref }}
           persist-credentials: false
 
       - name: Setup Node.JS
@@ -51,13 +56,17 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: '~/.cache/ms-playwright'
-          key: Playwright-${{ runner.os }}-${{ hashFiles('./test/IncomeTax.Presentation.Web.Functional/package-lock.json') }}
+          key: Playwright-${{ runner.os }}-ubuntu-26.04-${{ hashFiles('./test/IncomeTax.Presentation.Web.Functional/package-lock.json') }}
 
       - name: Install Dependencies
         working-directory: ./test/IncomeTax.Presentation.Web.Functional
         run: |
           npm ci --ignore-scripts
-          [ "$CACHE_HIT" != "true" ] && npx playwright install --with-deps || npx playwright install-deps
+          if [ "$CACHE_HIT" != "true" ]; then
+            npx playwright install --with-deps
+          else
+            npx playwright install-deps
+          fi
         env:
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
 
