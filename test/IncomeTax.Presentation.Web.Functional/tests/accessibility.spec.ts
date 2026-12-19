@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 async function performAccessibilityChecks(page: Page, testInfo: TestInfo) {
     const analysis = await new AxeBuilder({ page })
-        .withTags(['wcag22aa', 'wcag21aa', 'wcag2aa', 'best-practice'])
+        .withTags(['wcag22aa', 'wcag21a', 'wcag21aa', 'wcag2a', 'wcag2aa', 'best-practice'])
         .analyze();
 
     await testInfo.attach('Accessibility', {
@@ -62,5 +62,35 @@ test.describe('Accessibility', () => {
         await page.getByTestId('button').click();
         await expect(page).toHaveURL('/check-answers');
         await performAccessibilityChecks(page, testInfo);
-    })
+    });
+
+    test('Check Answers Page with Days Worked', async ({page}, testInfo) => {
+        await page.goto('/salary');
+        await page.getByTestId('amount').fill('128.32');
+        await page.getByLabel('Daily').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/days');
+        await page.getByTestId('days-worked').fill('5');
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/state-pension');
+        await page.getByLabel('Yes').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/check-answers');
+        await performAccessibilityChecks(page, testInfo);
+    });
+
+    test('Check Answers Page with Hours Worked', async ({page}, testInfo) => {
+        await page.goto('/salary');
+        await page.getByTestId('amount').fill('16.8');
+        await page.getByLabel('Hourly').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/hours');
+        await page.getByTestId('hours-worked').fill('40');
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/state-pension');
+        await page.getByLabel('No').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/check-answers');
+        await performAccessibilityChecks(page, testInfo);
+    });
 });
