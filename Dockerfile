@@ -6,8 +6,7 @@ COPY ["src/IncomeTax.Presentation.Web.Node/package-lock.json", "."]
 
 RUN npm ci --ignore-scripts
 
-COPY ["src/IncomeTax.Presentation.Web.Node/application.scss", "."]
-COPY ["src/IncomeTax.Presentation.Web.Node/esbuild.config.js", "."]
+COPY ["src/IncomeTax.Presentation.Web.Node/", "."]
 
 RUN npm run build
 

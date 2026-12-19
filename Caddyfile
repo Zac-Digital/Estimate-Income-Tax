@@ -1,14 +1,8 @@
-﻿{
+﻿ {
 	admin off
 }
 
 localhost, ingress {
 	tls internal
-	header {
-		defer
-		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
-		Referrer-Policy "strict-origin-when-cross-origin"
-	}
 	reverse_proxy estimate-income-tax:8080
 }
