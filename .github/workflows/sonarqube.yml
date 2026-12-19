@@ -38,7 +38,6 @@ jobs:
     if: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork) }}
     name: Build, Test & Analyse
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
     permissions:
       contents: read
     steps:
