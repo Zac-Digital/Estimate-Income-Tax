@@ -3,10 +3,8 @@ name: GitHub Actions Static Analysis
 on:
   workflow_dispatch:
   pull_request:
-    branches:
-      - main
     paths:
-      - .github/**
+      - '.github/**'
 
 concurrency:
   group: '${{ github.workflow }}-${{ github.ref }}'
@@ -23,7 +21,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-          ref: ${{ github.ref }}
           persist-credentials: false
 
       - name: Determine Files to Scan
@@ -31,15 +28,15 @@ jobs:
         run: |
           FILES=""
           SKIP=false
-          
+
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             FILES=.github/
           fi
-          
+
           if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
             FILES=$(git diff --name-only --diff-filter=d ${TARGET} HEAD | grep -E '^\.github\/.*\.ya?ml$' | grep -vE '(^|\/)zizmor\.ya?ml$' | xargs || true)
           fi
-          
+
           if [ -z "${FILES}" ]; then
             echo "No Workflows/Actions Changed - Skipping..."
             SKIP=true
@@ -47,7 +44,7 @@ jobs:
             echo "Scanning Workflows/Actions:"
             echo "${FILES}"
           fi
-          
+
           echo "files=$FILES" >> $GITHUB_OUTPUT
           echo "skip=$SKIP" >> $GITHUB_OUTPUT
         env:
@@ -55,6 +52,6 @@ jobs:
 
       - name: Run Zizmor Static Analysis
         if: ${{ steps.list.outputs.skip == 'false' }}
-        uses: docker://ghcr.io/zizmorcore/zizmor@sha256:a2eb396d886c053073405c7a980f2139ba2248ec172243cfa3841e57196e8101
+        uses: docker://ghcr.io/zizmorcore/zizmor@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
         with:
           args: --persona auditor ${{ steps.list.outputs.files }}
