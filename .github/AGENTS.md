@@ -15,7 +15,6 @@ Follow these rules when you change workflows, actions, or automation files.
 - Limit workflow triggers to the paths that affect each check.
 - Use local composite actions for shared setup steps.
 - Group automatic dependency updates for all package managers.
-- Build and commit the static web assets again when frontend build packages change.
 
 ## Scope and Documentation
 
