@@ -10,12 +10,18 @@ namespace IncomeTax.Presentation.Web.Pages;
 
 public sealed class Salary(SessionService sessionService) : PageModel
 {
+    private static readonly CultureInfo UkCulture = CultureInfo.GetCultureInfo("en-GB");
+
     [BindProperty]
     [Required]
+    [Range(typeof(decimal), "0.01", "999999999999.99", ParseLimitsInInvariantCulture = true)]
     [RegularExpression(@"^\d+(\.\d{1,2})?$")]
-    public double? Amount { get; set; }
+    public decimal? Amount { get; set; }
 
-    [BindProperty] [Required] public string? Period { get; set; }
+    [BindProperty]
+    [Required]
+    [AllowedValues("a year", "a month", "every 4 weeks", "a week", "a day", "an hour")]
+    public string? Period { get; set; }
 
     public void OnGet()
     {
@@ -30,7 +36,7 @@ public sealed class Salary(SessionService sessionService) : PageModel
         }
 
         sessionService.Update(JourneyStage.Salary,
-            $"{Amount?.ToString("C", CultureInfo.CreateSpecificCulture("en-GB")).Replace(".00", "")} {Period}");
+            $"{Amount?.ToString("C", UkCulture).Replace(".00", "")} {Period}");
 
         switch (Period?.ToUpperInvariant())
         {
