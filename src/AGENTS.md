@@ -21,6 +21,7 @@ Follow these rules when you change application source code or frontend build fil
 ## Web Presentation Standards
 
 - Follow the patterns and markup of the GOV.UK Design System, and follow WCAG accessibility standards.
+- Check frontend changes against the GOV.UK Design System and GOV.UK Frontend documentation. Justify each frontend change against that guidance, and include links to the relevant documentation in the pull request.
 - Keep page handlers simple. Use framework validation attributes to check input.
 - Control navigation between journey steps with central filters and application validators.
 - Read and write user journey state with the session service.
