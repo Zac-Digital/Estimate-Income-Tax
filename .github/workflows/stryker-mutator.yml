@@ -74,4 +74,3 @@ jobs:
           path: 'StrykerOutput/reports/mutation-report.html'
           compression-level: '9'
           if-no-files-found: 'warn'
-          retention-days: 7
