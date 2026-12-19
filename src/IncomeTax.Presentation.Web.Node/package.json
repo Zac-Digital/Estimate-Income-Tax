@@ -1,6 +1,7 @@
 {
   "name": "incometax.presentation.web.node",
   "version": "1.0.0",
+  "private": true,
   "description": "Contains the GOV.UK frontend packages as well as the build system to copy it into the .NET project located at IncomeTax.Presentation.Web",
   "type": "module",
   "engines": {
@@ -23,7 +24,6 @@
     "esbuild": "0.28.2",
     "esbuild-sass-plugin": "3.7.0",
     "govuk-frontend": "6.5.1",
-    "moment": "2.31.0",
     "sass": "1.104.1"
   }
 }
