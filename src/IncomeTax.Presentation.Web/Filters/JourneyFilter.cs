@@ -17,9 +17,10 @@ public sealed class JourneyFilter(
 {
     public void OnPageHandlerExecuting(PageHandlerExecutingContext context)
     {
-        if (!context.HttpContext.Request.Method.Equals(HttpMethods.Get)) return;
-        
-        string currentPage = context.ActionDescriptor.ViewEnginePath.TrimStart("/").ToString();
+        string method = context.HttpContext.Request.Method;
+        if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsPost(method)) return;
+
+        string currentPage = context.ActionDescriptor.ViewEnginePath.TrimStart('/');
         if (onGetJourneyValidator.IsValid(currentPage, out string? redirectPage)) return;
         context.Result = new RedirectToPageResult(redirectPage);
     }
@@ -28,9 +29,10 @@ public sealed class JourneyFilter(
 
     public void OnPageHandlerExecuted(PageHandlerExecutedContext context)
     {
-        if (!context.HttpContext.Request.Method.Equals(HttpMethods.Post)) return;
-        
-        string currentPage = context.ActionDescriptor.ViewEnginePath.TrimStart("/").ToString();
+        if (!HttpMethods.IsPost(context.HttpContext.Request.Method)) return;
+        if (!context.ModelState.IsValid || context.Exception is not null || context.Result is not RedirectToPageResult) return;
+
+        string currentPage = context.ActionDescriptor.ViewEnginePath.TrimStart('/');
         if (onPostJourneyValidator.ShouldNavigateToCheckAnswers(currentPage))
             context.Result = new RedirectToPageResult(nameof(CheckAnswers));
     }
