@@ -63,16 +63,16 @@ jobs:
         run: |
           npm ci --ignore-scripts
           if [ "$CACHE_HIT" != "true" ]; then
-            npx playwright install --with-deps
+            ./node_modules/.bin/playwright install --with-deps
           else
-            npx playwright install-deps
+            ./node_modules/.bin/playwright install-deps
           fi
         env:
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
 
       - name: Run Playwright
         working-directory: ./test/IncomeTax.Presentation.Web.Functional
-        run: npx playwright test
+        run: ./node_modules/.bin/playwright test
         env:
           CI: true
 
