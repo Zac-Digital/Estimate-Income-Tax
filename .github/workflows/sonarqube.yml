@@ -4,22 +4,28 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'IncomeTax.slnx'
       - 'src/**'
       - '!src/IncomeTax.Presentation.Web.Node/**'
       - 'test/**'
       - '!test/IncomeTax.Presentation.Web.Functional/**'
+      - '.github/actions/setup-dotnet/**'
       - '.github/workflows/sonarqube.yml'
-      - '.github/workflows/unit-testing.yml'
   push:
     branches:
       - 'main'
     paths:
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'IncomeTax.slnx'
       - 'src/**'
       - '!src/IncomeTax.Presentation.Web.Node/**'
       - 'test/**'
       - '!test/IncomeTax.Presentation.Web.Functional/**'
+      - '.github/actions/setup-dotnet/**'
       - '.github/workflows/sonarqube.yml'
-      - '.github/workflows/unit-testing.yml'
 
 concurrency:
   group: '${{ github.workflow }}-${{ github.ref }}'
@@ -29,12 +35,10 @@ permissions: { }
 
 jobs:
   build-test-analyse:
-    if: ${{ github.actor != 'dependabot[bot]' }}
+    if: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork) }}
     name: Build, Test & Analyse
     runs-on: ubuntu-26.04
-    permissions:
-      contents: read       # For SonarQube
-      pull-requests: write # For SonarQube
+    timeout-minutes: 20
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -43,7 +47,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup .NET
-        uses: ./.github/actions/setup-dotnet
+        uses: $/.github/actions/setup-dotnet
 
       - name: Install .NET Tooling
         shell: bash
@@ -59,7 +63,7 @@ jobs:
           /o:"zac-digital" \
           /d:sonar.token="${SONAR_TOKEN}" \
           /d:sonar.coverage.exclusions=**/src/IncomeTax.Presentation.Web/Pages/**,**/src/IncomeTax.Presentation.Web.Node/**,**/test/IncomeTax.Presentation.Web.Functional/** \
-          /d:sonar.cpd.exclusions=**playwright.config.ts \
+          /d:sonar.cpd.exclusions=**/playwright.config.ts \
           /d:sonar.cs.vscoveragexml.reportsPaths=coverage.xml
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
