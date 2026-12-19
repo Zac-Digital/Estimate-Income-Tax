@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 async function performAccessibilityChecks(page: Page, testInfo: TestInfo) {
     const analysis = await new AxeBuilder({ page })
-        .withTags(['wcag22aa', 'wcag21aa', 'wcag2aa', 'best-practice'])
+        .withTags(['wcag22aa', 'wcag21a', 'wcag21aa', 'wcag2a', 'wcag2aa', 'best-practice'])
         .analyze();
 
     await testInfo.attach('Accessibility', {
@@ -62,5 +62,5 @@ test.describe('Accessibility', () => {
         await page.getByTestId('button').click();
         await expect(page).toHaveURL('/check-answers');
         await performAccessibilityChecks(page, testInfo);
-    })
+    });
 });
