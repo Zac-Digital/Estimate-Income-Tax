@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using IncomeTax.Application.Session;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.Mvc;
@@ -13,12 +14,11 @@ public sealed class HowManyDaysWorked(SessionService sessionService) : PageModel
     [Range(1, 7)]
     public int? DaysWorked { get; set; }
 
-    public IActionResult OnGet()
+    public void OnGet()
     {
         string? daysWorked = sessionService.Get(JourneyStage.HowManyDaysWorked);
-        if (daysWorked is not null) DaysWorked = int.Parse(daysWorked);
-        
-        return Page();
+        if (int.TryParse(daysWorked, CultureInfo.InvariantCulture, out int parsedDaysWorked))
+            DaysWorked = parsedDaysWorked;
     }
 
     public IActionResult OnPost()
