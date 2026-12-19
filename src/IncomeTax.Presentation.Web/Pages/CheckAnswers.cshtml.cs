@@ -18,13 +18,13 @@ public sealed class CheckAnswers(SessionService sessionService) : PageModel
     public string? StudentLoan { get; set; }
     public string? PostgraduateLoan { get; set; }
     
-    public void OnGet()
+    public IActionResult OnGet()
     {
         GrossIncome = sessionService.Get(JourneyStage.Salary);
         OverStatePensionAge = sessionService.Get(JourneyStage.StatePension);
         DaysWorkedPerWeek = sessionService.Get(JourneyStage.HowManyDaysWorked);
         HoursWorkedPerWeek = sessionService.Get(JourneyStage.HowManyHoursWorked);
-    }
 
-    public IActionResult OnPost() => RedirectToPage();
+        return Page();
+    }
 }
