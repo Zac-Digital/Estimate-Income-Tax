@@ -1,8 +1,11 @@
 ﻿import * as esbuild from "esbuild";
 import { sassPlugin } from "esbuild-sass-plugin";
-import { cpSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, rmSync } from "node:fs";
 
-// -- Build CSS --
+const outputDirectory = "../IncomeTax.Presentation.Web/wwwroot/";
+
+rmSync(outputDirectory, { force: true, recursive: true });
+
 await esbuild.build({
     entryPoints: [
         "application.scss"
@@ -16,48 +19,15 @@ await esbuild.build({
     plugins: [
         sassPlugin({
             loadPaths: [
-                '.',
-                'node_modules/govuk-frontend/dist',
+                ".",
+                "node_modules/govuk-frontend/dist"
             ],
             quietDeps: true
         })
     ],
-    outfile: "out/css/application.css",
+    outfile: `${outputDirectory}css/application.css`
 });
-// -- Build CSS --
 
-// -- Copy GOV.UK Assets --
-const assetDirectoryGovUk = "./node_modules/govuk-frontend/dist/govuk/assets/";
-const subFoldersGovUk = ["fonts", "images"];
-
-for (const subFolder of subFoldersGovUk) {
-    const targetDirectory = assetDirectoryGovUk + subFolder;
-    readdirSync(targetDirectory).forEach(file => {
-        cpSync(`${targetDirectory}/${file}`, `./out/assets/${subFolder}/${file}`, { force: true, recursive: true });
-    });
-}
-
-cpSync(`${assetDirectoryGovUk}manifest.json`, "./out/assets/manifest.json", { force: true });
-// -- Copy GOV.UK Assets --
-
-// -- Copy GOV.UK Minified JS --
-cpSync("./node_modules/govuk-frontend/dist/govuk/govuk-frontend.min.js", "./out/js/govuk-frontend.min.js", { force: true });
-cpSync("./node_modules/govuk-frontend/dist/govuk/govuk-frontend.min.js.map", "./out/js/govuk-frontend.min.js.map", { force: true });
-// -- Copy GOV.UK Minified JS --
-
-// -- Copy Output to IncomeTax.Presentation.Web --
-const outputDirectory = "../IncomeTax.Presentation.Web/wwwroot/";
-const outputSubFolders = ["css", "assets", "js"];
-
-rmSync(outputDirectory, { force: true, recursive: true });
-
-for (const outputSubFolder of outputSubFolders) {
-    const inputSourceDirectory = "./out/" + outputSubFolder;
-    const outputTargetDirectory = outputDirectory + outputSubFolder;
-    cpSync(inputSourceDirectory, outputTargetDirectory, { force: true, recursive: true });
-}
-// -- Copy Output to IncomeTax.Presentation.Web --
-
-// -- Remove Temporary Output Folder --
-rmSync('./out', { force: true, recursive: true });
-// -- Remove Temporary Output Folder --
+cpSync("./node_modules/govuk-frontend/dist/govuk/assets", `${outputDirectory}assets`, { force: true, recursive: true });
+cpSync("./node_modules/govuk-frontend/dist/govuk/govuk-frontend.min.js", `${outputDirectory}js/govuk-frontend.min.js`, { force: true });
+cpSync("./node_modules/govuk-frontend/dist/govuk/govuk-frontend.min.js.map", `${outputDirectory}js/govuk-frontend.min.js.map`, { force: true });
