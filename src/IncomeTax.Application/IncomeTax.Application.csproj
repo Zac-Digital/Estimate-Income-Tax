@@ -1,18 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
-    <PropertyGroup>
-        <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
-    </PropertyGroup>
-
     <ItemGroup>
-      <PackageReference Include="Microsoft.AspNetCore.Http" />
-      <PackageReference Include="Microsoft.AspNetCore.Http.Extensions" />
+        <PackageReference Include="Microsoft.AspNetCore.Http" />
+        <PackageReference Include="Microsoft.AspNetCore.Http.Extensions" />
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\IncomeTax.Domain\IncomeTax.Domain.csproj" />
+        <ProjectReference Include="..\IncomeTax.Domain\IncomeTax.Domain.csproj" />
     </ItemGroup>
 
 </Project>
