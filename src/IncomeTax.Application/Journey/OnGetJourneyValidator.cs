@@ -11,8 +11,8 @@ public sealed class OnGetJourneyValidator(SessionService sessionService)
         return currentPage switch
         {
             nameof(JourneyStage.Index) or nameof(JourneyStage.Salary) => AlwaysValid(out redirectPage),
-            nameof(JourneyStage.HowManyDaysWorked) => IsSalaryOptionalValid("A DAY", out redirectPage),
-            nameof(JourneyStage.HowManyHoursWorked) => IsSalaryOptionalValid("AN HOUR", out redirectPage),
+            nameof(JourneyStage.HowManyDaysWorked) => IsSalaryOptionalValid(SalaryPeriod.Day, out redirectPage),
+            nameof(JourneyStage.HowManyHoursWorked) => IsSalaryOptionalValid(SalaryPeriod.Hour, out redirectPage),
             nameof(JourneyStage.StatePension) => IsStatePensionValid(out redirectPage),
             nameof(JourneyStage.CheckAnswers) => IsCheckAnswersValid(out redirectPage),
             _ => throw new ArgumentOutOfRangeException(nameof(currentPage))
@@ -27,9 +27,9 @@ public sealed class OnGetJourneyValidator(SessionService sessionService)
 
     private bool IsSalaryOptionalValid(string validPeriod, out string? redirectPage)
     {
-        string? period = SalarySplit.Split(sessionService.Get(JourneyStage.Salary)).Period?.ToUpperInvariant();
+        string? period = SalarySplit.Split(sessionService.Get(JourneyStage.Salary)).Period;
 
-        if (period is null || !period.Equals(validPeriod))
+        if (!string.Equals(period, validPeriod, StringComparison.OrdinalIgnoreCase))
         {
             redirectPage = nameof(JourneyStage.Salary);
             return false;
@@ -41,46 +41,73 @@ public sealed class OnGetJourneyValidator(SessionService sessionService)
 
     private bool IsStatePensionValid(out string? redirectPage)
     {
-        string? period = SalarySplit.Split(sessionService.Get(JourneyStage.Salary)).Period?.ToUpperInvariant();
+        string? period = SalarySplit.Split(sessionService.Get(JourneyStage.Salary)).Period;
 
-        switch (period)
-        {
-            case "A DAY" when sessionService.Get(JourneyStage.HowManyDaysWorked) is null:
-                redirectPage = nameof(JourneyStage.HowManyDaysWorked);
-                return false;
-            case "AN HOUR" when sessionService.Get(JourneyStage.HowManyHoursWorked) is null:
-                redirectPage = nameof(JourneyStage.HowManyHoursWorked);
-                return false;
-            case null:
-                redirectPage = nameof(JourneyStage.Salary);
-                return false;
-            default:
-                redirectPage = null;
-                return true;
-        }
-    }
-
-    private bool IsCheckAnswersValid(out string? redirectPage)
-    {
-        if (sessionService.Get(JourneyStage.HowManyDaysWorked) is not null &&
-            sessionService.Get(JourneyStage.HowManyHoursWorked) is not null)
+        if (HasStaleOptionalStage(period))
         {
             redirectPage = nameof(JourneyStage.Salary);
             return false;
         }
 
-        if (sessionService.Get(JourneyStage.StatePension) is null)
+        if (string.Equals(period, SalaryPeriod.Day, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!HasValue(JourneyStage.HowManyDaysWorked))
+            {
+                redirectPage = nameof(JourneyStage.HowManyDaysWorked);
+                return false;
+            }
+
+            redirectPage = null;
+            return true;
+        }
+
+        if (string.Equals(period, SalaryPeriod.Hour, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!HasValue(JourneyStage.HowManyHoursWorked))
+            {
+                redirectPage = nameof(JourneyStage.HowManyHoursWorked);
+                return false;
+            }
+
+            redirectPage = null;
+            return true;
+        }
+
+        if (IsCorePeriod(period))
+        {
+            redirectPage = null;
+            return true;
+        }
+
+        redirectPage = nameof(JourneyStage.Salary);
+        return false;
+    }
+
+    private bool IsCheckAnswersValid(out string? redirectPage)
+    {
+        if (!IsStatePensionValid(out redirectPage)) return false;
+
+        if (!HasValue(JourneyStage.StatePension))
         {
             redirectPage = nameof(JourneyStage.StatePension);
             return false;
         }
 
-        if (!IsStatePensionValid(out redirectPage))
-        {
-            return false;
-        }
-
-        redirectPage = null;
         return true;
     }
+
+    private bool HasStaleOptionalStage(string? period) =>
+        (HasValue(JourneyStage.HowManyDaysWorked) &&
+         !string.Equals(period, SalaryPeriod.Day, StringComparison.OrdinalIgnoreCase)) ||
+        (HasValue(JourneyStage.HowManyHoursWorked) &&
+         !string.Equals(period, SalaryPeriod.Hour, StringComparison.OrdinalIgnoreCase));
+
+    private bool HasValue(JourneyStage stage) =>
+        !string.IsNullOrWhiteSpace(sessionService.Get(stage));
+
+    private static bool IsCorePeriod(string? period) =>
+        string.Equals(period, SalaryPeriod.Year, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(period, SalaryPeriod.Month, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(period, SalaryPeriod.EveryFourWeeks, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(period, SalaryPeriod.Week, StringComparison.OrdinalIgnoreCase);
 }

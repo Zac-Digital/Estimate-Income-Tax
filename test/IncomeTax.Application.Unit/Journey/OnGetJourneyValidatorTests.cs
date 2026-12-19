@@ -2,47 +2,44 @@
 using IncomeTax.Application.Session;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.Http;
-using NSubstitute;
 
 namespace IncomeTax.Application.Unit.Journey;
 
 public sealed class OnGetJourneyValidatorTests
 {
-    private readonly IHttpContextAccessor _accessor;
-
+    private readonly MockSession _session = new();
     private readonly OnGetJourneyValidator _onGetJourneyValidator;
 
     public OnGetJourneyValidatorTests()
     {
-        _accessor = Substitute.For<IHttpContextAccessor>();
-        _accessor.HttpContext = new DefaultHttpContext();
-        _accessor.HttpContext.Session = new MockSession();
+        HttpContextAccessor accessor = new()
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                Session = _session
+            }
+        };
 
-        _onGetJourneyValidator = new OnGetJourneyValidator(new SessionService(_accessor));
+        _onGetJourneyValidator = new OnGetJourneyValidator(new SessionService(accessor));
     }
 
-    [Fact]
-    public void IsValid_When_Stage_Index_IsValid_Returns_True_With_NoRedirect()
+    [Theory]
+    [InlineData(nameof(JourneyStage.Index))]
+    [InlineData(nameof(JourneyStage.Salary))]
+    public void IsValid_When_Stage_Has_No_Prerequisites_Returns_True_With_NoRedirect(string stage)
     {
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.Index), out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(stage, out string? redirectPage);
 
         Assert.True(isValid);
         Assert.Null(redirectPage);
     }
 
-    [Fact]
-    public void IsValid_When_Stage_Salary_IsValid_Returns_True_With_NoRedirect()
+    [Theory]
+    [InlineData("£100.10 a day")]
+    [InlineData("£100.10 A DAY")]
+    public void IsValid_When_Stage_HowManyDaysWorked_IsValid_Returns_True_With_NoRedirect(string salary)
     {
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.Salary), out string? redirectPage);
-
-        Assert.True(isValid);
-        Assert.Null(redirectPage);
-    }
-
-    [Fact]
-    public void IsValid_When_Stage_HowManyDaysWorked_IsValid_Returns_True_With_NoRedirect()
-    {
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), "£100.10 a day");
+        _session.SetString(nameof(JourneyStage.Salary), salary);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyDaysWorked), out string? redirectPage);
 
@@ -52,14 +49,16 @@ public sealed class OnGetJourneyValidatorTests
 
     [Theory]
     [InlineData("£32,768 a year")]
-    [InlineData("2048 a month")]
-    [InlineData("2048 every 4 weeks")]
-    [InlineData("512 weekly")]
+    [InlineData("£2,048 a month")]
+    [InlineData("£2,048 every 4 weeks")]
+    [InlineData("£512 a week")]
+    [InlineData("£20.20 an hour")]
+    [InlineData("£512 invalid")]
     [InlineData(null)]
     public void IsValid_When_Stage_HowManyDaysWorked_IsNotValid_Returns_False_With_Redirect(string? salary)
     {
         if (salary is not null)
-            _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), salary);
+            _session.SetString(nameof(JourneyStage.Salary), salary);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyDaysWorked), out string? redirectPage);
 
@@ -67,10 +66,12 @@ public sealed class OnGetJourneyValidatorTests
         Assert.Equal(nameof(JourneyStage.Salary), redirectPage);
     }
 
-    [Fact]
-    public void IsValid_When_Stage_HowManyHoursWorked_IsValid_Returns_True_With_NoRedirect()
+    [Theory]
+    [InlineData("£20.20 an hour")]
+    [InlineData("£20.20 AN HOUR")]
+    public void IsValid_When_Stage_HowManyHoursWorked_IsValid_Returns_True_With_NoRedirect(string salary)
     {
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), "£20.20 an hour");
+        _session.SetString(nameof(JourneyStage.Salary), salary);
 
         bool isValid =
             _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyHoursWorked), out string? redirectPage);
@@ -81,14 +82,16 @@ public sealed class OnGetJourneyValidatorTests
 
     [Theory]
     [InlineData("£32,768 a year")]
-    [InlineData("2048 a month")]
-    [InlineData("2048 every 4 weeks")]
-    [InlineData("512 weekly")]
+    [InlineData("£2,048 a month")]
+    [InlineData("£2,048 every 4 weeks")]
+    [InlineData("£512 a week")]
+    [InlineData("£100.10 a day")]
+    [InlineData("£512 invalid")]
     [InlineData(null)]
     public void IsValid_When_Stage_HowManyHoursWorked_IsNotValid_Returns_False_With_Redirect(string? salary)
     {
         if (salary is not null)
-            _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), salary);
+            _session.SetString(nameof(JourneyStage.Salary), salary);
 
         bool isValid =
             _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyHoursWorked), out string? redirectPage);
@@ -97,34 +100,18 @@ public sealed class OnGetJourneyValidatorTests
         Assert.Equal(nameof(JourneyStage.Salary), redirectPage);
     }
 
-    [Fact]
-    public void IsValid_When_Core_Stage_StatePension_IsValid_Returns_True_With_NoRedirect()
+    [Theory]
+    [InlineData("£32,768 a year")]
+    [InlineData("£32,768 A YEAR")]
+    [InlineData("£2,048 a month")]
+    [InlineData("£2,048 A MONTH")]
+    [InlineData("£2,048 every 4 weeks")]
+    [InlineData("£2,048 EVERY 4 WEEKS")]
+    [InlineData("£512 a week")]
+    [InlineData("£512 A WEEK")]
+    public void IsValid_When_Core_Stage_StatePension_IsValid_Returns_True_With_NoRedirect(string salary)
     {
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), "£32,768 a year");
-
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
-
-        Assert.True(isValid);
-        Assert.Null(redirectPage);
-    }
-
-    [Fact]
-    public void IsValid_When_Optional_Stage_HowManyDaysWorked_StatePension_IsValid_Returns_True_With_NoRedirect()
-    {
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), "£100.10 a day");
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.HowManyDaysWorked), "5");
-
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
-
-        Assert.True(isValid);
-        Assert.Null(redirectPage);
-    }
-
-    [Fact]
-    public void IsValid_When_Optional_Stage_HowManyHoursWorked_StatePension_IsValid_Returns_True_With_NoRedirect()
-    {
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), "20.20 an hour");
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.HowManyHoursWorked), "40");
+        _session.SetString(nameof(JourneyStage.Salary), salary);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
 
@@ -133,14 +120,37 @@ public sealed class OnGetJourneyValidatorTests
     }
 
     [Theory]
-    [InlineData("£100.10 a day", nameof(JourneyStage.HowManyDaysWorked))]
-    [InlineData("£20.20 an hour", nameof(JourneyStage.HowManyHoursWorked))]
-    [InlineData(null, nameof(JourneyStage.Salary))]
-    public void IsValid_When_Stage_StatePension_IsNotValid_Returns_False_With_Redirect(string? salary,
-        string expectedRedirect)
+    [InlineData("£100.10 a day", nameof(JourneyStage.HowManyDaysWorked), "5")]
+    [InlineData("£100.10 A DAY", nameof(JourneyStage.HowManyDaysWorked), "5")]
+    [InlineData("£20.20 an hour", nameof(JourneyStage.HowManyHoursWorked), "40")]
+    [InlineData("£20.20 AN HOUR", nameof(JourneyStage.HowManyHoursWorked), "40")]
+    public void IsValid_When_Optional_Stage_StatePension_IsValid_Returns_True_With_NoRedirect(
+        string salary, string optionalStage, string optionalValue)
+    {
+        _session.SetString(nameof(JourneyStage.Salary), salary);
+        _session.SetString(optionalStage, optionalValue);
+
+        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
+
+        Assert.True(isValid);
+        Assert.Null(redirectPage);
+    }
+
+    [Theory]
+    [InlineData("£100.10 a day", null, nameof(JourneyStage.HowManyDaysWorked))]
+    [InlineData("£100.10 a day", "   ", nameof(JourneyStage.HowManyDaysWorked))]
+    [InlineData("£20.20 an hour", null, nameof(JourneyStage.HowManyHoursWorked))]
+    [InlineData("£20.20 an hour", "   ", nameof(JourneyStage.HowManyHoursWorked))]
+    [InlineData("£100 invalid", null, nameof(JourneyStage.Salary))]
+    [InlineData(null, null, nameof(JourneyStage.Salary))]
+    public void IsValid_When_Stage_StatePension_IsNotValid_Returns_False_With_Redirect(
+        string? salary, string? optionalValue, string expectedRedirect)
     {
         if (salary is not null)
-            _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), salary);
+            _session.SetString(nameof(JourneyStage.Salary), salary);
+
+        if (optionalValue is not null)
+            _session.SetString(expectedRedirect, optionalValue);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
 
@@ -148,11 +158,32 @@ public sealed class OnGetJourneyValidatorTests
         Assert.Equal(expectedRedirect, redirectPage);
     }
 
-    [Fact]
-    public void IsValid_When_Core_Stage_CheckAnswers_IsValid_Returns_True_With_NoRedirect()
+    [Theory]
+    [InlineData("£32,768 a year", nameof(JourneyStage.HowManyDaysWorked), "5")]
+    [InlineData("£32,768 a year", nameof(JourneyStage.HowManyHoursWorked), "40")]
+    [InlineData("£100.10 a day", nameof(JourneyStage.HowManyHoursWorked), "40")]
+    [InlineData("£20.20 an hour", nameof(JourneyStage.HowManyDaysWorked), "5")]
+    public void IsValid_When_StatePension_Has_Stale_Optional_Stage_Returns_False_With_Salary_Redirect(
+        string salary, string staleStage, string staleValue)
     {
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), "£32,768 a year");
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.StatePension), "No");
+        _session.SetString(nameof(JourneyStage.Salary), salary);
+        _session.SetString(staleStage, staleValue);
+
+        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
+
+        Assert.False(isValid);
+        Assert.Equal(nameof(JourneyStage.Salary), redirectPage);
+    }
+
+    [Theory]
+    [InlineData("£32,768 a year")]
+    [InlineData("£2,048 a month")]
+    [InlineData("£2,048 every 4 weeks")]
+    [InlineData("£512 a week")]
+    public void IsValid_When_Core_Stage_CheckAnswers_IsValid_Returns_True_With_NoRedirect(string salary)
+    {
+        _session.SetString(nameof(JourneyStage.Salary), salary);
+        _session.SetString(nameof(JourneyStage.StatePension), "No");
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
 
@@ -163,12 +194,12 @@ public sealed class OnGetJourneyValidatorTests
     [Theory]
     [InlineData("£100.10 a day", nameof(JourneyStage.HowManyDaysWorked))]
     [InlineData("£20.20 an hour", nameof(JourneyStage.HowManyHoursWorked))]
-    public void IsValid_When_Optional_Stage_CheckAnswers_IsValid_Returns_True_With_NoRedirect(string salary,
-        string optionalStage)
+    public void IsValid_When_Optional_Stage_CheckAnswers_IsValid_Returns_True_With_NoRedirect(
+        string salary, string optionalStage)
     {
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), salary);
-        _accessor.HttpContext.Session.SetString(optionalStage, "4");
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.StatePension), "No");
+        _session.SetString(nameof(JourneyStage.Salary), salary);
+        _session.SetString(optionalStage, "4");
+        _session.SetString(nameof(JourneyStage.StatePension), "No");
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
 
@@ -176,10 +207,15 @@ public sealed class OnGetJourneyValidatorTests
         Assert.Null(redirectPage);
     }
 
-    [Fact]
-    public void IsValid_When_Core_Stage_StatePension_YearlySalary_CheckAnswers_IsNotValid_Returns_False_With_Redirect()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void IsValid_When_StatePension_Is_Missing_On_CheckAnswers_Returns_False_With_StatePension_Redirect(
+        string? statePension)
     {
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.Salary), "£32,768 a year");
+        _session.SetString(nameof(JourneyStage.Salary), "£32,768 a year");
+        if (statePension is not null)
+            _session.SetString(nameof(JourneyStage.StatePension), statePension);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
 
@@ -187,31 +223,41 @@ public sealed class OnGetJourneyValidatorTests
         Assert.Equal(nameof(JourneyStage.StatePension), redirectPage);
     }
 
-    [Fact]
-    public void IsValid_When_Core_Stage_Salary_CheckAnswers_IsNotValid_Returns_False_With_Redirect()
+    [Theory]
+    [InlineData(null, "No", nameof(JourneyStage.Salary))]
+    [InlineData(null, null, nameof(JourneyStage.Salary))]
+    [InlineData("£100.10 a day", "No", nameof(JourneyStage.HowManyDaysWorked))]
+    [InlineData("£100.10 a day", null, nameof(JourneyStage.HowManyDaysWorked))]
+    [InlineData("£20.20 an hour", "No", nameof(JourneyStage.HowManyHoursWorked))]
+    [InlineData("£20.20 an hour", null, nameof(JourneyStage.HowManyHoursWorked))]
+    public void IsValid_When_Prerequisites_Are_Missing_On_CheckAnswers_Returns_False_With_Earliest_Redirect(
+        string? salary, string? statePension, string expectedRedirect)
     {
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.StatePension), "No");
+        if (salary is not null)
+            _session.SetString(nameof(JourneyStage.Salary), salary);
+        if (statePension is not null)
+            _session.SetString(nameof(JourneyStage.StatePension), statePension);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
 
         Assert.False(isValid);
-        Assert.Equal(nameof(JourneyStage.Salary), redirectPage);
+        Assert.Equal(expectedRedirect, redirectPage);
     }
 
-    [Fact]
-    public void IsValid_When_Core_Stage_Salary_StatePension_CheckAnswers_IsNotValid_Returns_False_With_Redirect()
+    [Theory]
+    [InlineData("£32,768 a year", "5", null)]
+    [InlineData("£32,768 a year", null, "40")]
+    [InlineData("£100.10 a day", "5", "40")]
+    [InlineData("£20.20 an hour", "5", "40")]
+    public void IsValid_When_CheckAnswers_Has_Conflicting_Or_Stale_Optional_Stage_Returns_False_With_Salary_Redirect(
+        string salary, string? daysWorked, string? hoursWorked)
     {
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
-
-        Assert.False(isValid);
-        Assert.Equal(nameof(JourneyStage.StatePension), redirectPage);
-    }
-
-    [Fact]
-    public void IsValid_When_Optional_Stage_CheckAnswers_IsNotValid_Returns_False_With_Redirect()
-    {
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.HowManyDaysWorked), "5");
-        _accessor.HttpContext.Session.SetString(nameof(JourneyStage.HowManyHoursWorked), "40");
+        _session.SetString(nameof(JourneyStage.Salary), salary);
+        if (daysWorked is not null)
+            _session.SetString(nameof(JourneyStage.HowManyDaysWorked), daysWorked);
+        if (hoursWorked is not null)
+            _session.SetString(nameof(JourneyStage.HowManyHoursWorked), hoursWorked);
+        _session.SetString(nameof(JourneyStage.StatePension), "No");
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
 
@@ -222,7 +268,9 @@ public sealed class OnGetJourneyValidatorTests
     [Fact]
     public void IsValid_When_Stage_Invalid_Throws_Exception()
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
+        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
             _onGetJourneyValidator.IsValid(Guid.NewGuid().ToString(), out string? _));
+
+        Assert.Equal("currentPage", exception.ParamName);
     }
 }

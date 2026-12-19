@@ -7,12 +7,15 @@ namespace IncomeTax.Application.Session;
 [ExcludeFromCodeCoverage(Justification = "Wrapper Class - Session Storage")]
 public sealed class SessionService(IHttpContextAccessor accessor)
 {
+    private ISession Session =>
+        accessor.HttpContext?.Session ?? throw new InvalidOperationException("No active HTTP context is available.");
+
     public void Update(JourneyStage stage, string value) =>
-        accessor.HttpContext.Session.SetString(stage.ToString(), value);
+        Session.SetString(stage.ToString(), value);
 
     public string? Get(JourneyStage stage) =>
-        accessor.HttpContext.Session.GetString(stage.ToString());
-    
-    public void Remove(JourneyStage stage) => 
-        accessor.HttpContext.Session.Remove(stage.ToString());
+        Session.GetString(stage.ToString());
+
+    public void Remove(JourneyStage stage) =>
+        Session.Remove(stage.ToString());
 }
