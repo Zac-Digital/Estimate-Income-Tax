@@ -2,7 +2,7 @@
 
 This project contains the GOV.UK frontend library as well as a bundle, minify and copy build system.
 
-It must be run each time the GOV.UK frontend library is updated, or if any SCSS is added, modified or otherwise changed.
+Run this build before you run the web project natively, and when you change stylesheets or the GOV.UK Frontend library.
 
 ## Instructions
 

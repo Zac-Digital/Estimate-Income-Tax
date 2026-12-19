@@ -221,3 +221,4 @@ FodyWeavers.xsd
 *.msm
 *.msp
 *.sln.iml
+wwwroot/

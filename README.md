@@ -36,9 +36,10 @@ The codebase uses a layered clean architecture with source and test directories.
 
 ### Native
 
-1. Install the .NET SDK.
-2. Run the web project from the repository root with the .NET CLI or a code editor.
-3. Open the local address that the console output shows.
+1. Install the .NET SDK and Node.js.
+2. Build the frontend assets.
+3. Run the web project from the repository root with the .NET CLI or a code editor.
+4. Open the local address that the console output shows.
 
 ### Containers
 
@@ -48,7 +49,7 @@ The codebase uses a layered clean architecture with source and test directories.
 
 ### Frontend Assets
 
-Build the static assets again when you change stylesheets or frontend packages.
+Git does not store the built static assets. Build them before you run the web project natively, and again when you change stylesheets or frontend packages.
 
 1. Open the directory for the frontend build project.
 2. Install the Node.js packages.
