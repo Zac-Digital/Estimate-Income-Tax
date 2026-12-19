@@ -72,6 +72,6 @@ Functional tests need Node.js and Docker. Playwright starts the container stack 
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before you make changes.
 
-## License
+## Licence
 
 This project uses the MIT License. See [LICENSE](LICENSE).

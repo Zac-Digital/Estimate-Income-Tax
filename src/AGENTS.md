@@ -30,4 +30,4 @@ Follow these rules when you change application source code or frontend build fil
 
 - Keep changes small, simple, limited to one task, and easy for a human to check.
 - Do not add code comments unless they are necessary.
-- Add or update documentation when source architecture or behavior changes.
+- Add or update documentation when source architecture or behaviour changes.

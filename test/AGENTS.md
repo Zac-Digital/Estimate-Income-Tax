@@ -8,7 +8,7 @@ Follow these rules when you add or change tests.
 - Test application and domain logic separately.
 - Use test doubles for HTTP and session types.
 - Name test methods clearly to show the tested method, the condition, and the correct result.
-- Use parameterized tests for input sets and single-case tests for separate cases.
+- Use parameterised tests for input sets and single-case tests for separate cases.
 - Check exact results and limit cases so tests detect faults during mutation tests.
 
 ## Functional and Accessibility Tests
@@ -23,5 +23,5 @@ Follow these rules when you add or change tests.
 
 - Keep test changes small, simple, limited to one task, and easy for a human to check.
 - Do not add comments unless they are necessary.
-- Update tests when behavior, validation rules, or user journeys change.
+- Update tests when behaviour, validation rules, or user journeys change.
 - Add or update documentation when test structure or test workflows change.

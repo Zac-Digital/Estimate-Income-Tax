@@ -20,6 +20,7 @@ Follow these rules when you make changes to this repository. Also read any `AGEN
 
 ## Code Style and Comments
 
+- Use British English in all code, comments, user interface text, and documentation.
 - Follow the current code style and standards in the codebase.
 - Write clear, simple code that is easy to read without comments.
 - Do not add code comments unless they are necessary.
@@ -41,7 +42,7 @@ Follow these rules when you make changes to this repository. Also read any `AGEN
 
 ## Documentation
 
-- Add or update documentation when you change architecture, behavior, standards, or workflows.
-- Keep all documentation short, general, and in plain English.
+- Add or update documentation when you change architecture, behaviour, standards, or workflows.
+- Keep all documentation short, general, and in plain British English.
 - Follow ASD-STE100 rules in documentation.
 - Do not include details that change often and become incorrect when code changes.

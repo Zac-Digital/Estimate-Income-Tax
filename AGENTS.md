@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Follow these rules for the repository. Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), and any `AGENTS.md` file in the directory where you work.
+Follow these rules for the repository. Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), and any `AGENTS.md` file in the directory where you work. Use British English in all output.
 
 ## Scope and Pull Requests
 
@@ -12,7 +12,7 @@ Follow these rules for the repository. Read [README.md](README.md), [CONTRIBUTIN
 ## Architecture
 
 - Follow the layered clean architecture: domain, application, presentation, and frontend build.
-- Make outer layers depend only on inner layers toward the domain layer.
+- Make outer layers depend only on inner layers towards the domain layer.
 - Put business rules and journey validation in the application layer, not in web pages.
 - Do not change built static assets manually. Change the frontend source files and build them again with the frontend build project.
 - Keep .NET package versions in the central package file. Do not set them in separate project files.
@@ -26,13 +26,15 @@ Follow these rules for the repository. Read [README.md](README.md), [CONTRIBUTIN
 
 ## Documentation
 
-- Add or update documentation when you change behavior, architecture, workflows, or standards.
-- Keep documentation short, general, and in plain English.
+- Add or update documentation when you change behaviour, architecture, workflows, or standards.
+- Keep documentation short, general, and in plain British English.
 - Follow ASD-STE100 standards.
 - Do not include details that change often, for example exact file lists, ports, version numbers, or class names.
 
 ## Checks
 
-- Run the applicable unit tests, functional tests, and static checks before you finish.
-- Write tests that check real behavior so mutation tests and static analysis checks pass.
+- Review your changes independently before you push code.
+- Run all unit tests, functional tests, and static checks before you push code. Make sure that all tests and checks pass.
+- If a test fails, find the real cause and fix the problem.
+- Write tests that check real behaviour so mutation tests and static analysis checks pass.
 - Make sure your changes follow the current security and accessibility standards.
