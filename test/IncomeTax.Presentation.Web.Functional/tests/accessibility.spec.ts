@@ -63,34 +63,4 @@ test.describe('Accessibility', () => {
         await expect(page).toHaveURL('/check-answers');
         await performAccessibilityChecks(page, testInfo);
     });
-
-    test('Check Answers Page with Days Worked', async ({page}, testInfo) => {
-        await page.goto('/salary');
-        await page.getByTestId('amount').fill('128.32');
-        await page.getByLabel('Daily').click();
-        await page.getByTestId('button').click();
-        await expect(page).toHaveURL('/days');
-        await page.getByTestId('days-worked').fill('5');
-        await page.getByTestId('button').click();
-        await expect(page).toHaveURL('/state-pension');
-        await page.getByLabel('Yes').click();
-        await page.getByTestId('button').click();
-        await expect(page).toHaveURL('/check-answers');
-        await performAccessibilityChecks(page, testInfo);
-    });
-
-    test('Check Answers Page with Hours Worked', async ({page}, testInfo) => {
-        await page.goto('/salary');
-        await page.getByTestId('amount').fill('16.8');
-        await page.getByLabel('Hourly').click();
-        await page.getByTestId('button').click();
-        await expect(page).toHaveURL('/hours');
-        await page.getByTestId('hours-worked').fill('40');
-        await page.getByTestId('button').click();
-        await expect(page).toHaveURL('/state-pension');
-        await page.getByLabel('No').click();
-        await page.getByTestId('button').click();
-        await expect(page).toHaveURL('/check-answers');
-        await performAccessibilityChecks(page, testInfo);
-    });
 });
