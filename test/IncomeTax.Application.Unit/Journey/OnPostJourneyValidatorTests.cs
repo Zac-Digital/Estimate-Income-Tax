@@ -20,8 +20,7 @@ public sealed class OnPostJourneyValidatorTests
             }
         };
 
-        OnGetJourneyValidator onGetJourneyValidator = new(new SessionService(accessor));
-        _onPostJourneyValidator = new OnPostJourneyValidator(onGetJourneyValidator);
+        _onPostJourneyValidator = new OnPostJourneyValidator(new SessionService(accessor));
     }
 
     [Theory]
