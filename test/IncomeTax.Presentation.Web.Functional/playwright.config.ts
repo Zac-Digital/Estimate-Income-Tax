@@ -1,13 +1,15 @@
+import path from 'node:path';
 import {defineConfig, devices} from '@playwright/test';
 
-export const BASE_URL: string = 'https://localhost:8443';
+const BASE_URL = 'https://localhost:8443';
+const COMPOSE_FILE = path.resolve(__dirname, '../../compose.yaml');
 
 export default defineConfig({
     testDir: './tests',
     fullyParallel: true,
     workers: '100%',
     forbidOnly: !!process.env.CI,
-    retries: 1,
+    retries: process.env.CI ? 1 : 0,
     reporter: [
         ['html', { open: 'never' }],
         ['list'],
@@ -24,16 +26,16 @@ export default defineConfig({
     },
 
     webServer: {
-        command: 'docker compose -f ../../compose.yaml up --build',
+        command: `docker compose -f "${COMPOSE_FILE}" up --build`,
         ignoreHTTPSErrors: true,
         reuseExistingServer: !process.env.CI,
         stdout: 'pipe',
         stderr: 'pipe',
+        timeout: 180_000,
         url: BASE_URL,
     },
 
     projects: [
-        // -- Desktop --
         {
             name: 'Google Chrome',
             use: {...devices['Desktop Chrome']},
@@ -50,9 +52,6 @@ export default defineConfig({
             name: 'Apple Safari',
             use: {...devices['Desktop Safari']},
         },
-        // -- Desktop --
-
-        // -- Mobile --
         {
             name: 'Android Phone',
             use: {...devices['Pixel 7']},
@@ -61,9 +60,6 @@ export default defineConfig({
             name: 'iOS',
             use: {...devices['iPhone 15']},
         },
-        // -- Mobile --
-
-        // -- Tablet --
         {
             name: 'Android Tablet',
             use: {...devices['Galaxy Tab S9']},
@@ -72,6 +68,5 @@ export default defineConfig({
             name: 'iPadOS',
             use: {...devices['iPad (gen 11)']},
         },
-        // -- Tablet --
     ],
 });
