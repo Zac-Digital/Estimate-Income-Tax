@@ -24,3 +24,13 @@
 **/wwwroot
 LICENSE
 README.md
+.github
+.run
+.sonarqube
+artifacts
+Caddyfile
+compose.yaml
+IncomeTax.slnx
+StrykerOutput
+test
+**/*.md
