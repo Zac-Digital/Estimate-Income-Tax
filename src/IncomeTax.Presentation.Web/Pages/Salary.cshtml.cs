@@ -20,7 +20,13 @@ public sealed class Salary(SessionService sessionService) : PageModel
 
     [BindProperty]
     [Required]
-    [AllowedValues("a year", "a month", "every 4 weeks", "a week", "a day", "an hour")]
+    [AllowedValues(
+        SalaryPeriod.Year,
+        SalaryPeriod.Month,
+        SalaryPeriod.EveryFourWeeks,
+        SalaryPeriod.Week,
+        SalaryPeriod.Day,
+        SalaryPeriod.Hour)]
     public string? Period { get; set; }
 
     public void OnGet()
@@ -38,18 +44,20 @@ public sealed class Salary(SessionService sessionService) : PageModel
         sessionService.Update(JourneyStage.Salary,
             $"{Amount?.ToString("C", Culture).Replace(".00", "")} {Period}");
 
-        switch (Period?.ToUpperInvariant())
+        if (string.Equals(Period, SalaryPeriod.Day, StringComparison.OrdinalIgnoreCase))
         {
-            case "A DAY":
-                sessionService.Remove(JourneyStage.HowManyHoursWorked);
-                return RedirectToPage(nameof(JourneyStage.HowManyDaysWorked));
-            case "AN HOUR":
-                sessionService.Remove(JourneyStage.HowManyDaysWorked);
-                return RedirectToPage(nameof(JourneyStage.HowManyHoursWorked));
-            default:
-                sessionService.Remove(JourneyStage.HowManyDaysWorked);
-                sessionService.Remove(JourneyStage.HowManyHoursWorked);
-                return RedirectToPage(nameof(JourneyStage.StatePension));
+            sessionService.Remove(JourneyStage.HowManyHoursWorked);
+            return RedirectToPage(nameof(JourneyStage.HowManyDaysWorked));
         }
+
+        if (string.Equals(Period, SalaryPeriod.Hour, StringComparison.OrdinalIgnoreCase))
+        {
+            sessionService.Remove(JourneyStage.HowManyDaysWorked);
+            return RedirectToPage(nameof(JourneyStage.HowManyHoursWorked));
+        }
+
+        sessionService.Remove(JourneyStage.HowManyDaysWorked);
+        sessionService.Remove(JourneyStage.HowManyHoursWorked);
+        return RedirectToPage(nameof(JourneyStage.StatePension));
     }
 }

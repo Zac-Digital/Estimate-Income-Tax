@@ -46,11 +46,14 @@ public static class Program
         ForwardedHeadersOptions forwardedHeadersOptions = new()
         {
             ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
-            ForwardLimit = 1
+            ForwardLimit = 1,
+            KnownIPNetworks =
+            {
+                System.Net.IPNetwork.Parse("10.0.0.0/8"),
+                System.Net.IPNetwork.Parse("172.16.0.0/12"),
+                System.Net.IPNetwork.Parse("192.168.0.0/16")
+            }
         };
-        forwardedHeadersOptions.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("10.0.0.0/8"));
-        forwardedHeadersOptions.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("172.16.0.0/12"));
-        forwardedHeadersOptions.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("192.168.0.0/16"));
 
         app.UseForwardedHeaders(forwardedHeadersOptions);
 

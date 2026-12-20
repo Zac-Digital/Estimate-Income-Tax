@@ -21,8 +21,8 @@ public sealed class JourneyFilter(
         if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsPost(method)) return;
 
         string currentPage = context.ActionDescriptor.ViewEnginePath.TrimStart('/');
-        if (onGetJourneyValidator.IsValid(currentPage, out string? redirectPage)) return;
-        context.Result = new RedirectToPageResult(redirectPage);
+        if (onGetJourneyValidator.Validate(currentPage) is JourneyRedirect(string redirectPage))
+            context.Result = new RedirectToPageResult(redirectPage);
     }
 
     public void OnPageHandlerSelected(PageHandlerSelectedContext context) { }
