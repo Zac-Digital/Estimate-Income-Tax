@@ -17,6 +17,7 @@ function isExecutableFile(filePath: string): boolean {
     }
 }
 
+// Resolves Docker to an absolute path so execFileSync does not trigger SonarCloud rule typescript:S4036.
 function resolveDockerBinary(): string {
     const pathEntries = (process.env.PATH ?? '').split(path.delimiter);
 
