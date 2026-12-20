@@ -5,10 +5,9 @@ services:
       dockerfile: Dockerfile
     environment:
       AllowedHosts: "localhost;ingress"
-      ForwardedHeaders__KnownProxies__0: "${COMPOSE_SUBNET_PREFIX:-172.31.250}.2"
-    networks:
-      app:
-        ipv4_address: "${COMPOSE_SUBNET_PREFIX:-172.31.250}.3"
+      ForwardedHeaders__KnownNetworks__0: "10.0.0.0/8"
+      ForwardedHeaders__KnownNetworks__1: "172.16.0.0/12"
+      ForwardedHeaders__KnownNetworks__2: "192.168.0.0/16"
     restart: no
     expose:
       - "8080"
@@ -19,16 +18,6 @@ services:
       - "${INGRESS_PORT:-8443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-    networks:
-      app:
-        ipv4_address: "${COMPOSE_SUBNET_PREFIX:-172.31.250}.2"
     restart: no
     depends_on:
       - estimate-income-tax
-
-networks:
-  app:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: "${COMPOSE_SUBNET_PREFIX:-172.31.250}.0/28"
