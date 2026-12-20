@@ -24,10 +24,13 @@
 **/wwwroot
 LICENSE
 README.md
+.agents
 .github
 .run
 .sonarqube
+_bmad
 artifacts
+skills-lock.json
 Caddyfile
 compose.yaml
 IncomeTax.slnx
