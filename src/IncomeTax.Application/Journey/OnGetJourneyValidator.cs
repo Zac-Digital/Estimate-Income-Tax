@@ -1,9 +1,9 @@
-﻿using IncomeTax.Application.Session;
+﻿using IncomeTax.Application.Cookies;
 using IncomeTax.Domain.Journey;
 
 namespace IncomeTax.Application.Journey;
 
-public sealed class OnGetJourneyValidator(SessionService sessionService)
+public sealed class OnGetJourneyValidator(CookieService cookieService)
 {
     public bool IsValid(string currentPage, out string? redirectPage)
     {
@@ -12,8 +12,8 @@ public sealed class OnGetJourneyValidator(SessionService sessionService)
             nameof(JourneyStage.Index) or nameof(JourneyStage.Salary) => AlwaysValid(out redirectPage),
             nameof(JourneyStage.HowManyDaysWorked) => ValidateOptionalStage(SalaryPeriod.Day, out redirectPage),
             nameof(JourneyStage.HowManyHoursWorked) => ValidateOptionalStage(SalaryPeriod.Hour, out redirectPage),
-            nameof(JourneyStage.StatePension) => JourneyStateRules.TryValidateBeforeStatePension(sessionService, out redirectPage),
-            nameof(JourneyStage.CheckAnswers) => JourneyStateRules.TryValidateComplete(sessionService, out redirectPage),
+            nameof(JourneyStage.StatePension) => JourneyStateRules.TryValidateBeforeStatePension(cookieService, out redirectPage),
+            nameof(JourneyStage.CheckAnswers) => JourneyStateRules.TryValidateComplete(cookieService, out redirectPage),
             _ => throw new ArgumentOutOfRangeException(nameof(currentPage))
         };
     }
@@ -26,7 +26,7 @@ public sealed class OnGetJourneyValidator(SessionService sessionService)
 
     private bool ValidateOptionalStage(string expectedPeriod, out string? redirectPage)
     {
-        if (JourneyStateRules.HasPeriod(sessionService, expectedPeriod))
+        if (JourneyStateRules.HasPeriod(cookieService, expectedPeriod))
         {
             redirectPage = null;
             return true;

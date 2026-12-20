@@ -13,7 +13,7 @@ Follow these rules when you make changes to this repository. Also read any `AGEN
 
 - Follow the layered clean architecture of the repository.
 - Do not let the domain layer depend on other layers.
-- Put business logic, journey rules, and session services in the application layer.
+- Put business logic, journey rules, and cookie services in the application layer.
 - Keep web pages simple. Put flow logic in central filters and validators.
 - Do not change built static assets manually. Change the source files in the frontend build project and run the build.
 - Keep .NET package versions in one central file. Do not set package versions in separate project files.

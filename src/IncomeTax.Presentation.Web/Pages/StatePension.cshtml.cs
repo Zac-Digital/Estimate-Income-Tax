@@ -1,12 +1,12 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using IncomeTax.Application.Session;
+using IncomeTax.Application.Cookies;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IncomeTax.Presentation.Web.Pages;
 
-public sealed class StatePension(SessionService sessionService) : PageModel
+public sealed class StatePension(CookieService cookieService) : PageModel
 {
     [BindProperty]
     [Required]
@@ -14,7 +14,7 @@ public sealed class StatePension(SessionService sessionService) : PageModel
 
     public void OnGet()
     {
-        Pensioner = sessionService.Get(JourneyStage.StatePension) switch
+        Pensioner = cookieService.Get(JourneyStage.StatePension) switch
         {
             "Yes" => true,
             "No" => false,
@@ -29,7 +29,7 @@ public sealed class StatePension(SessionService sessionService) : PageModel
             return Page();
         }
 
-        sessionService.Update(JourneyStage.StatePension, Pensioner is true ? "Yes" : "No");
+        cookieService.Update(JourneyStage.StatePension, Pensioner is true ? "Yes" : "No");
 
         return RedirectToPage(nameof(JourneyStage.CheckAnswers));
     }

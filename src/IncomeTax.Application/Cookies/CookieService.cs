@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text.Json;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.DataProtection;
@@ -6,44 +6,36 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
-namespace IncomeTax.Application.Session;
+namespace IncomeTax.Application.Cookies;
 
-public sealed class SessionService
+public sealed class CookieService
 {
-    private const string ProtectorPurpose = "IncomeTax.Journey.Session.v1";
+    private const string ProtectorPurpose = "IncomeTax.Journey.Cookie.v1";
 
     private readonly IHttpContextAccessor _accessor;
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
-    private readonly JourneySessionOptions _options;
-    private readonly CookieBuilder _cookieBuilder;
+    private readonly CookieServiceOptions _options;
+    private readonly string _cookieName;
 
     private Dictionary<string, string>? _state;
     private bool _cookieWritten;
 
-    public SessionService(
+    public CookieService(
         IHttpContextAccessor accessor,
         IDataProtectionProvider dataProtectionProvider,
         TimeProvider timeProvider,
-        IOptions<JourneySessionOptions> options)
+        IOptions<CookieServiceOptions> options)
     {
-        JourneySessionOptions resolvedOptions = options.Value;
-        ArgumentException.ThrowIfNullOrWhiteSpace(resolvedOptions.CookieName);
+        CookieServiceOptions resolvedOptions = options.Value;
+        ArgumentException.ThrowIfNullOrWhiteSpace(resolvedOptions.Cookie.Name);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(resolvedOptions.IdleTimeout, TimeSpan.Zero);
 
         _accessor = accessor;
         _protector = dataProtectionProvider.CreateProtector(ProtectorPurpose);
         _timeProvider = timeProvider;
         _options = resolvedOptions;
-        _cookieBuilder = new CookieBuilder
-        {
-            Name = resolvedOptions.CookieName,
-            HttpOnly = true,
-            IsEssential = true,
-            Path = "/",
-            SameSite = SameSiteMode.Lax,
-            SecurePolicy = resolvedOptions.SecurePolicy
-        };
+        _cookieName = resolvedOptions.Cookie.Name;
     }
 
     public void Update(JourneyStage stage, string value)
@@ -94,7 +86,7 @@ public sealed class SessionService
             return _state;
         }
 
-        string? rawCookie = context.Request.Cookies[_options.CookieName];
+        string? rawCookie = context.Request.Cookies[_cookieName];
         if (string.IsNullOrEmpty(rawCookie))
         {
             _state = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -134,13 +126,13 @@ public sealed class SessionService
         string protectedValue = _protector.Protect(json);
 
         RemovePendingCookieHeader(context.Response);
-        context.Response.Cookies.Append(_options.CookieName, protectedValue, _cookieBuilder.Build(context));
+        context.Response.Cookies.Append(_cookieName, protectedValue, _options.Cookie.Build(context));
         _cookieWritten = true;
     }
 
     private void DeleteCookie(HttpContext context)
     {
-        context.Response.Cookies.Delete(_options.CookieName, _cookieBuilder.Build(context));
+        context.Response.Cookies.Delete(_cookieName, _options.Cookie.Build(context));
         _cookieWritten = false;
     }
 
@@ -152,7 +144,7 @@ public sealed class SessionService
             return;
         }
 
-        string prefix = $"{_options.CookieName}=";
+        string prefix = $"{_cookieName}=";
         string?[] preserved = existingHeaders
             .Where(header => header is not null && !header.StartsWith(prefix, StringComparison.Ordinal))
             .ToArray();

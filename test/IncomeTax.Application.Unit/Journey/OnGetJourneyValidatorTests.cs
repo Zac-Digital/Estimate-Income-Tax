@@ -1,5 +1,5 @@
 ﻿using IncomeTax.Application.Journey;
-using IncomeTax.Application.Session;
+using IncomeTax.Application.Cookies;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -9,7 +9,7 @@ namespace IncomeTax.Application.Unit.Journey;
 
 public sealed class OnGetJourneyValidatorTests
 {
-    private readonly SessionService _sessionService;
+    private readonly CookieService _cookieService;
     private readonly OnGetJourneyValidator _onGetJourneyValidator;
 
     public OnGetJourneyValidatorTests()
@@ -19,13 +19,13 @@ public sealed class OnGetJourneyValidatorTests
             HttpContext = new DefaultHttpContext()
         };
 
-        _sessionService = new SessionService(
+        _cookieService = new CookieService(
             accessor,
             new EphemeralDataProtectionProvider(),
             TimeProvider.System,
-            Options.Create(new JourneySessionOptions()));
+            Options.Create(new CookieServiceOptions()));
 
-        _onGetJourneyValidator = new OnGetJourneyValidator(_sessionService);
+        _onGetJourneyValidator = new OnGetJourneyValidator(_cookieService);
     }
 
     [Theory]
@@ -44,7 +44,7 @@ public sealed class OnGetJourneyValidatorTests
     [InlineData("£100.10 A DAY")]
     public void IsValid_When_Stage_HowManyDaysWorked_IsValid_Returns_True_With_NoRedirect(string salary)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(JourneyStage.Salary, salary);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyDaysWorked), out string? redirectPage);
 
@@ -63,7 +63,7 @@ public sealed class OnGetJourneyValidatorTests
     public void IsValid_When_Stage_HowManyDaysWorked_IsNotValid_Returns_False_With_Redirect(string? salary)
     {
         if (salary is not null)
-            _sessionService.Update(JourneyStage.Salary, salary);
+            _cookieService.Update(JourneyStage.Salary, salary);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyDaysWorked), out string? redirectPage);
 
@@ -76,7 +76,7 @@ public sealed class OnGetJourneyValidatorTests
     [InlineData("£20.20 AN HOUR")]
     public void IsValid_When_Stage_HowManyHoursWorked_IsValid_Returns_True_With_NoRedirect(string salary)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(JourneyStage.Salary, salary);
 
         bool isValid =
             _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyHoursWorked), out string? redirectPage);
@@ -96,7 +96,7 @@ public sealed class OnGetJourneyValidatorTests
     public void IsValid_When_Stage_HowManyHoursWorked_IsNotValid_Returns_False_With_Redirect(string? salary)
     {
         if (salary is not null)
-            _sessionService.Update(JourneyStage.Salary, salary);
+            _cookieService.Update(JourneyStage.Salary, salary);
 
         bool isValid =
             _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyHoursWorked), out string? redirectPage);
@@ -116,7 +116,7 @@ public sealed class OnGetJourneyValidatorTests
     [InlineData("£512 A WEEK")]
     public void IsValid_When_Core_Stage_StatePension_IsValid_Returns_True_With_NoRedirect(string salary)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(JourneyStage.Salary, salary);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
 
@@ -132,8 +132,8 @@ public sealed class OnGetJourneyValidatorTests
     public void IsValid_When_Optional_Stage_StatePension_IsValid_Returns_True_With_NoRedirect(
         string salary, JourneyStage optionalStage, string optionalValue)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
-        _sessionService.Update(optionalStage, optionalValue);
+        _cookieService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(optionalStage, optionalValue);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
 
@@ -152,10 +152,10 @@ public sealed class OnGetJourneyValidatorTests
         string? salary, string? optionalValue, JourneyStage expectedRedirect)
     {
         if (salary is not null)
-            _sessionService.Update(JourneyStage.Salary, salary);
+            _cookieService.Update(JourneyStage.Salary, salary);
 
         if (optionalValue is not null)
-            _sessionService.Update(expectedRedirect, optionalValue);
+            _cookieService.Update(expectedRedirect, optionalValue);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
 
@@ -171,8 +171,8 @@ public sealed class OnGetJourneyValidatorTests
     public void IsValid_When_StatePension_Has_Stale_Optional_Stage_Returns_False_With_Salary_Redirect(
         string salary, JourneyStage staleStage, string staleValue)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
-        _sessionService.Update(staleStage, staleValue);
+        _cookieService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(staleStage, staleValue);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
 
@@ -187,8 +187,8 @@ public sealed class OnGetJourneyValidatorTests
     [InlineData("£512 a week")]
     public void IsValid_When_Core_Stage_CheckAnswers_IsValid_Returns_True_With_NoRedirect(string salary)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
-        _sessionService.Update(JourneyStage.StatePension, "No");
+        _cookieService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(JourneyStage.StatePension, "No");
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
 
@@ -202,9 +202,9 @@ public sealed class OnGetJourneyValidatorTests
     public void IsValid_When_Optional_Stage_CheckAnswers_IsValid_Returns_True_With_NoRedirect(
         string salary, JourneyStage optionalStage)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
-        _sessionService.Update(optionalStage, "4");
-        _sessionService.Update(JourneyStage.StatePension, "No");
+        _cookieService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(optionalStage, "4");
+        _cookieService.Update(JourneyStage.StatePension, "No");
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
 
@@ -218,9 +218,9 @@ public sealed class OnGetJourneyValidatorTests
     public void IsValid_When_StatePension_Is_Missing_On_CheckAnswers_Returns_False_With_StatePension_Redirect(
         string? statePension)
     {
-        _sessionService.Update(JourneyStage.Salary, "£32,768 a year");
+        _cookieService.Update(JourneyStage.Salary, "£32,768 a year");
         if (statePension is not null)
-            _sessionService.Update(JourneyStage.StatePension, statePension);
+            _cookieService.Update(JourneyStage.StatePension, statePension);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
 
@@ -239,9 +239,9 @@ public sealed class OnGetJourneyValidatorTests
         string? salary, string? statePension, string expectedRedirect)
     {
         if (salary is not null)
-            _sessionService.Update(JourneyStage.Salary, salary);
+            _cookieService.Update(JourneyStage.Salary, salary);
         if (statePension is not null)
-            _sessionService.Update(JourneyStage.StatePension, statePension);
+            _cookieService.Update(JourneyStage.StatePension, statePension);
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
 
@@ -257,12 +257,12 @@ public sealed class OnGetJourneyValidatorTests
     public void IsValid_When_CheckAnswers_Has_Conflicting_Or_Stale_Optional_Stage_Returns_False_With_Salary_Redirect(
         string salary, string? daysWorked, string? hoursWorked)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(JourneyStage.Salary, salary);
         if (daysWorked is not null)
-            _sessionService.Update(JourneyStage.HowManyDaysWorked, daysWorked);
+            _cookieService.Update(JourneyStage.HowManyDaysWorked, daysWorked);
         if (hoursWorked is not null)
-            _sessionService.Update(JourneyStage.HowManyHoursWorked, hoursWorked);
-        _sessionService.Update(JourneyStage.StatePension, "No");
+            _cookieService.Update(JourneyStage.HowManyHoursWorked, hoursWorked);
+        _cookieService.Update(JourneyStage.StatePension, "No");
 
         bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
 

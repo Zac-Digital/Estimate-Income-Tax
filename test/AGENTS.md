@@ -6,7 +6,7 @@ Follow these rules when you add or change tests.
 
 - Write unit tests for what the code must do, not for how the code does it.
 - Test application and domain logic separately.
-- Use test doubles for HTTP and session types.
+- Use test doubles for HTTP and time types.
 - Name test methods clearly to show the tested method, the condition, and the correct result.
 - Use parameterised tests for input sets and single-case tests for separate cases.
 - Check exact results and limit cases so tests detect faults during mutation tests.

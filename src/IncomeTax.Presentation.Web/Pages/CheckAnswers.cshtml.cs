@@ -1,11 +1,11 @@
-﻿using IncomeTax.Application.Session;
+﻿using IncomeTax.Application.Cookies;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IncomeTax.Presentation.Web.Pages;
 
-public sealed class CheckAnswers(SessionService sessionService) : PageModel
+public sealed class CheckAnswers(CookieService cookieService) : PageModel
 {
     public string? GrossIncome { get; set; }
     public string? DaysWorkedPerWeek { get; set; }
@@ -20,10 +20,10 @@ public sealed class CheckAnswers(SessionService sessionService) : PageModel
     
     public IActionResult OnGet()
     {
-        GrossIncome = sessionService.Get(JourneyStage.Salary);
-        OverStatePensionAge = sessionService.Get(JourneyStage.StatePension);
-        DaysWorkedPerWeek = sessionService.Get(JourneyStage.HowManyDaysWorked);
-        HoursWorkedPerWeek = sessionService.Get(JourneyStage.HowManyHoursWorked);
+        GrossIncome = cookieService.Get(JourneyStage.Salary);
+        OverStatePensionAge = cookieService.Get(JourneyStage.StatePension);
+        DaysWorkedPerWeek = cookieService.Get(JourneyStage.HowManyDaysWorked);
+        HoursWorkedPerWeek = cookieService.Get(JourneyStage.HowManyHoursWorked);
 
         return Page();
     }

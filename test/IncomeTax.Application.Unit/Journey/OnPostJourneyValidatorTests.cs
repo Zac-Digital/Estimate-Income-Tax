@@ -1,5 +1,5 @@
 ﻿using IncomeTax.Application.Journey;
-using IncomeTax.Application.Session;
+using IncomeTax.Application.Cookies;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -9,7 +9,7 @@ namespace IncomeTax.Application.Unit.Journey;
 
 public sealed class OnPostJourneyValidatorTests
 {
-    private readonly SessionService _sessionService;
+    private readonly CookieService _cookieService;
     private readonly OnPostJourneyValidator _onPostJourneyValidator;
 
     public OnPostJourneyValidatorTests()
@@ -19,13 +19,13 @@ public sealed class OnPostJourneyValidatorTests
             HttpContext = new DefaultHttpContext()
         };
 
-        _sessionService = new SessionService(
+        _cookieService = new CookieService(
             accessor,
             new EphemeralDataProtectionProvider(),
             TimeProvider.System,
-            Options.Create(new JourneySessionOptions()));
+            Options.Create(new CookieServiceOptions()));
 
-        _onPostJourneyValidator = new OnPostJourneyValidator(_sessionService);
+        _onPostJourneyValidator = new OnPostJourneyValidator(_cookieService);
     }
 
     [Theory]
@@ -34,8 +34,8 @@ public sealed class OnPostJourneyValidatorTests
     [InlineData(nameof(JourneyStage.CheckAnswers))]
     public void ShouldNavigateToCheckAnswers_When_Stage_HasNoFollowUp_Returns_False(string stage)
     {
-        _sessionService.Update(JourneyStage.Salary, "£32,768 a year");
-        _sessionService.Update(JourneyStage.StatePension, "No");
+        _cookieService.Update(JourneyStage.Salary, "£32,768 a year");
+        _cookieService.Update(JourneyStage.StatePension, "No");
 
         bool shouldNavigate = _onPostJourneyValidator.ShouldNavigateToCheckAnswers(stage);
 
@@ -50,8 +50,8 @@ public sealed class OnPostJourneyValidatorTests
     public void ShouldNavigateToCheckAnswers_When_Stage_Salary_Core_Period_And_Journey_Complete_Returns_True(
         string salary)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
-        _sessionService.Update(JourneyStage.StatePension, "No");
+        _cookieService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(JourneyStage.StatePension, "No");
 
         bool shouldNavigate = _onPostJourneyValidator.ShouldNavigateToCheckAnswers(nameof(JourneyStage.Salary));
 
@@ -64,9 +64,9 @@ public sealed class OnPostJourneyValidatorTests
     public void ShouldNavigateToCheckAnswers_When_Stage_Salary_Optional_Period_And_Journey_Complete_Returns_True(
         string salary, JourneyStage optionalStage, string optionalValue)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
-        _sessionService.Update(optionalStage, optionalValue);
-        _sessionService.Update(JourneyStage.StatePension, "No");
+        _cookieService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(optionalStage, optionalValue);
+        _cookieService.Update(JourneyStage.StatePension, "No");
 
         bool shouldNavigate = _onPostJourneyValidator.ShouldNavigateToCheckAnswers(nameof(JourneyStage.Salary));
 
@@ -87,13 +87,13 @@ public sealed class OnPostJourneyValidatorTests
         string? salary, string? daysWorked, string? hoursWorked, string? statePension)
     {
         if (salary is not null)
-            _sessionService.Update(JourneyStage.Salary, salary);
+            _cookieService.Update(JourneyStage.Salary, salary);
         if (daysWorked is not null)
-            _sessionService.Update(JourneyStage.HowManyDaysWorked, daysWorked);
+            _cookieService.Update(JourneyStage.HowManyDaysWorked, daysWorked);
         if (hoursWorked is not null)
-            _sessionService.Update(JourneyStage.HowManyHoursWorked, hoursWorked);
+            _cookieService.Update(JourneyStage.HowManyHoursWorked, hoursWorked);
         if (statePension is not null)
-            _sessionService.Update(JourneyStage.StatePension, statePension);
+            _cookieService.Update(JourneyStage.StatePension, statePension);
 
         bool shouldNavigate = _onPostJourneyValidator.ShouldNavigateToCheckAnswers(nameof(JourneyStage.Salary));
 
@@ -106,9 +106,9 @@ public sealed class OnPostJourneyValidatorTests
     public void ShouldNavigateToCheckAnswers_When_Stage_Optional_And_Journey_Complete_Returns_True(
         JourneyStage stage, string salary, string optionalValue)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
-        _sessionService.Update(stage, optionalValue);
-        _sessionService.Update(JourneyStage.StatePension, "No");
+        _cookieService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(stage, optionalValue);
+        _cookieService.Update(JourneyStage.StatePension, "No");
 
         bool shouldNavigate = _onPostJourneyValidator.ShouldNavigateToCheckAnswers(stage.ToString());
 
@@ -125,13 +125,13 @@ public sealed class OnPostJourneyValidatorTests
     public void ShouldNavigateToCheckAnswers_When_Stage_Optional_And_Journey_Incomplete_Or_Mismatched_Returns_False(
         JourneyStage stage, string salary, string? daysWorked, string? hoursWorked, string? statePension)
     {
-        _sessionService.Update(JourneyStage.Salary, salary);
+        _cookieService.Update(JourneyStage.Salary, salary);
         if (daysWorked is not null)
-            _sessionService.Update(JourneyStage.HowManyDaysWorked, daysWorked);
+            _cookieService.Update(JourneyStage.HowManyDaysWorked, daysWorked);
         if (hoursWorked is not null)
-            _sessionService.Update(JourneyStage.HowManyHoursWorked, hoursWorked);
+            _cookieService.Update(JourneyStage.HowManyHoursWorked, hoursWorked);
         if (statePension is not null)
-            _sessionService.Update(JourneyStage.StatePension, statePension);
+            _cookieService.Update(JourneyStage.StatePension, statePension);
 
         bool shouldNavigate = _onPostJourneyValidator.ShouldNavigateToCheckAnswers(stage.ToString());
 
