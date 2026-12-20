@@ -1,5 +1,6 @@
 using System.Text.Json;
 using IncomeTax.Application.Cookies;
+using IncomeTax.Domain.Cookies;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -26,17 +27,16 @@ public sealed class CookieServiceTests
         public void Advance(TimeSpan delta) => _utcNow = _utcNow.Add(delta);
     }
 
-    private static CookieServiceOptions CreateOptions(CookieSecurePolicy securePolicy = CookieSecurePolicy.Always)
-    {
-        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
-        options.Cookie.Name = CookieName;
-        options.Cookie.HttpOnly = true;
-        options.Cookie.IsEssential = true;
-        options.Cookie.Path = "/";
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = securePolicy;
-        return options;
-    }
+    private static CookieServiceOptions CreateOptions(bool alwaysSecure = true) =>
+        new()
+        {
+            IdleTimeout = TimeSpan.FromMinutes(10),
+            Name = CookieName,
+            HttpOnly = true,
+            IsEssential = true,
+            Path = "/",
+            AlwaysSecure = alwaysSecure
+        };
 
     private (CookieService Service, DefaultHttpContext Context) CreateService(
         CookieServiceOptions? options = null,
@@ -49,7 +49,7 @@ public sealed class CookieServiceTests
         CookieServiceOptions resolvedOptions = options ?? CreateOptions();
         if (requestCookieValue is not null)
         {
-            context.Request.Headers.Cookie = $"{resolvedOptions.Cookie.Name}={requestCookieValue}";
+            context.Request.Headers.Cookie = $"{resolvedOptions.Name}={requestCookieValue}";
         }
 
         HttpContextAccessor accessor = new() { HttpContext = context };
@@ -77,14 +77,12 @@ public sealed class CookieServiceTests
 
     [Theory]
     [InlineData(null)]
+    [InlineData("")]
     [InlineData("   ")]
     public void Constructor_When_CookieName_Is_Missing_Or_Whitespace_Throws(string? cookieName)
     {
-        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
-        if (cookieName is not null)
-        {
-            options.Cookie.Name = cookieName;
-        }
+        CookieServiceOptions options = CreateOptions();
+        options.Name = cookieName;
 
         Assert.ThrowsAny<ArgumentException>(() => CreateService(options));
     }
@@ -146,15 +144,14 @@ public sealed class CookieServiceTests
     }
 
     [Theory]
-    [InlineData(CookieSecurePolicy.Always, false, true)]
-    [InlineData(CookieSecurePolicy.Always, true, true)]
-    [InlineData(CookieSecurePolicy.None, true, false)]
-    [InlineData(CookieSecurePolicy.SameAsRequest, true, true)]
-    [InlineData(CookieSecurePolicy.SameAsRequest, false, false)]
-    public void Update_Applies_Configured_CookieSecurePolicy(
-        CookieSecurePolicy policy, bool isHttps, bool expectedSecure)
+    [InlineData(true, false, true)]
+    [InlineData(true, true, true)]
+    [InlineData(false, true, true)]
+    [InlineData(false, false, false)]
+    public void Update_Applies_Configured_AlwaysSecure_Policy(
+        bool alwaysSecure, bool isHttps, bool expectedSecure)
     {
-        (CookieService service, DefaultHttpContext context) = CreateService(CreateOptions(policy), isHttps: isHttps);
+        (CookieService service, DefaultHttpContext context) = CreateService(CreateOptions(alwaysSecure), isHttps: isHttps);
         service.Update(JourneyStage.Salary, "£32,768 a year");
 
         string setCookie = Assert.Single(context.Response.Headers.SetCookie)!;

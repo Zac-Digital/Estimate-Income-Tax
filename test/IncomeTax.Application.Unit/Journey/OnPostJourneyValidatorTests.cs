@@ -1,5 +1,6 @@
-﻿using IncomeTax.Application.Journey;
-using IncomeTax.Application.Cookies;
+﻿using IncomeTax.Application.Cookies;
+using IncomeTax.Application.Journey;
+using IncomeTax.Domain.Cookies;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -19,8 +20,11 @@ public sealed class OnPostJourneyValidatorTests
             HttpContext = new DefaultHttpContext()
         };
 
-        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
-        options.Cookie.Name = ".IncomeTax.Journey";
+        CookieServiceOptions options = new()
+        {
+            IdleTimeout = TimeSpan.FromMinutes(10),
+            Name = ".IncomeTax.Journey"
+        };
 
         _cookieService = new CookieService(
             accessor,

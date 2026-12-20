@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using IncomeTax.Application.Cookies;
 using IncomeTax.Application.Journey;
+using IncomeTax.Domain.Cookies;
 using IncomeTax.Presentation.Web.Filters;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -33,12 +34,11 @@ public static class Program
         builder.Services.Configure<CookieServiceOptions>(options =>
         {
             options.IdleTimeout = TimeSpan.FromMinutes(10);
-            options.Cookie.Name = ".IncomeTax.Journey";
-            options.Cookie.HttpOnly = true;
-            options.Cookie.IsEssential = true;
-            options.Cookie.Path = "/";
-            options.Cookie.SameSite = SameSiteMode.Lax;
-            options.Cookie.SecurePolicy = cookieSecurePolicy;
+            options.Name = ".IncomeTax.Journey";
+            options.HttpOnly = true;
+            options.IsEssential = true;
+            options.Path = "/";
+            options.AlwaysSecure = !builder.Environment.IsDevelopment();
         });
 
         builder.Services.AddScoped<CookieService>();
