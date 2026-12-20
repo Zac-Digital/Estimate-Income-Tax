@@ -31,14 +31,18 @@ public static class Program
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddDataProtection();
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton(new CookieBuilder
+        {
+            Name = ".IncomeTax.Journey",
+            HttpOnly = true,
+            IsEssential = true,
+            Path = "/",
+            SameSite = SameSiteMode.Lax,
+            SecurePolicy = cookieSecurePolicy
+        });
         builder.Services.Configure<CookieServiceOptions>(options =>
         {
             options.IdleTimeout = TimeSpan.FromMinutes(10);
-            options.Name = ".IncomeTax.Journey";
-            options.HttpOnly = true;
-            options.IsEssential = true;
-            options.Path = "/";
-            options.AlwaysSecure = !builder.Environment.IsDevelopment();
         });
 
         builder.Services.AddScoped<CookieService>();

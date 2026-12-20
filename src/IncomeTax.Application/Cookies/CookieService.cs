@@ -30,28 +30,18 @@ public sealed class CookieService
         IHttpContextAccessor accessor,
         IDataProtectionProvider dataProtectionProvider,
         TimeProvider timeProvider,
+        CookieBuilder cookieBuilder,
         IOptions<CookieServiceOptions> options)
     {
-        CookieServiceOptions resolvedOptions = options.Value;
-        ArgumentException.ThrowIfNullOrWhiteSpace(resolvedOptions.Name);
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(resolvedOptions.IdleTimeout, TimeSpan.Zero);
+        ArgumentException.ThrowIfNullOrWhiteSpace(cookieBuilder.Name);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.Value.IdleTimeout, TimeSpan.Zero);
 
         _accessor = accessor;
         _protector = dataProtectionProvider.CreateProtector(ProtectorPurpose);
         _timeProvider = timeProvider;
-        _idleTimeout = resolvedOptions.IdleTimeout;
-        _cookieName = resolvedOptions.Name;
-        _cookieBuilder = new CookieBuilder
-        {
-            Name = resolvedOptions.Name,
-            HttpOnly = resolvedOptions.HttpOnly,
-            IsEssential = resolvedOptions.IsEssential,
-            Path = resolvedOptions.Path,
-            SameSite = SameSiteMode.Lax,
-            SecurePolicy = resolvedOptions.AlwaysSecure
-                ? CookieSecurePolicy.Always
-                : CookieSecurePolicy.SameAsRequest
-        };
+        _idleTimeout = options.Value.IdleTimeout;
+        _cookieName = cookieBuilder.Name;
+        _cookieBuilder = cookieBuilder;
     }
 
     public void Update(JourneyStage stage, string value)
