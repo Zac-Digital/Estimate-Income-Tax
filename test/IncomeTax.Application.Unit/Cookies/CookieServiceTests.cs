@@ -11,7 +11,8 @@ namespace IncomeTax.Application.Unit.Cookies;
 public sealed class CookieServiceTests
 {
     private const string CookieName = ".IncomeTax.Journey";
-    private const string ProtectorPurpose = "IncomeTax.Journey.Cookie.V1";
+    private static readonly string ProtectorPurpose =
+        $"IncomeTax.Journey.Cookie.{typeof(CookieService).Assembly.ManifestModule.ModuleVersionId:N}";
 
     private readonly EphemeralDataProtectionProvider _provider = new();
     private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
@@ -314,7 +315,7 @@ public sealed class CookieServiceTests
     }
 
     [Theory]
-    [InlineData("Different.Purpose.V1")]
+    [InlineData("IncomeTax.Journey.Cookie")]
     [InlineData("")]
     public void Get_When_Cookie_Protected_With_Different_Purpose_Returns_Null_And_Deletes_Cookie(string purpose)
     {

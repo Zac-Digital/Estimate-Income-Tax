@@ -10,9 +10,10 @@ namespace IncomeTax.Application.Cookies;
 
 public sealed class CookieService
 {
-    // Isolates journey cookie encryption from other Data Protection consumers (e.g. antiforgery);
-    // bump the version to invalidate existing cookies if the payload schema changes.
-    private const string ProtectorPurpose = "IncomeTax.Journey.Cookie.V1";
+    // Isolates journey cookie encryption from other Data Protection consumers (e.g. antiforgery)
+    // and automatically invalidates cookies created by earlier builds.
+    private static readonly string ProtectorPurpose =
+        $"IncomeTax.Journey.Cookie.{typeof(CookieService).Assembly.ManifestModule.ModuleVersionId:N}";
 
     private readonly IHttpContextAccessor _accessor;
     private readonly IDataProtector _protector;
