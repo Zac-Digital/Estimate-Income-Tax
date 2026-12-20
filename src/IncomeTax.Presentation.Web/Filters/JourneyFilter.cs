@@ -13,18 +13,20 @@ namespace IncomeTax.Presentation.Web.Filters;
                                          """)]
 public sealed class JourneyFilter(
     OnGetJourneyValidator onGetJourneyValidator,
-    OnPostJourneyValidator onPostJourneyValidator) : IPageFilter
+    OnPostJourneyValidator onPostJourneyValidator) : IAuthorizationFilter, IPageFilter
 {
-    public void OnPageHandlerExecuting(PageHandlerExecutingContext context)
+    public void OnAuthorization(AuthorizationFilterContext context)
     {
         string method = context.HttpContext.Request.Method;
         if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsPost(method))
         {
             context.HttpContext.Response.Headers.Allow = "GET, HEAD, POST";
             context.Result = new StatusCodeResult(StatusCodes.Status405MethodNotAllowed);
-            return;
         }
+    }
 
+    public void OnPageHandlerExecuting(PageHandlerExecutingContext context)
+    {
         string currentPage = context.ActionDescriptor.ViewEnginePath.TrimStart('/');
         if (onGetJourneyValidator.IsValid(currentPage, out string? redirectPage)) return;
         context.Result = new RedirectToPageResult(redirectPage);
