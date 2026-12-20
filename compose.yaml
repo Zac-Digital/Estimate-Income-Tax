@@ -3,6 +3,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    environment:
+      AllowedHosts: "localhost;ingress"
+      ForwardedHeaders__KnownNetworks__0: "10.0.0.0/8"
+      ForwardedHeaders__KnownNetworks__1: "172.16.0.0/12"
+      ForwardedHeaders__KnownNetworks__2: "192.168.0.0/16"
     restart: no
     expose:
       - "8080"
