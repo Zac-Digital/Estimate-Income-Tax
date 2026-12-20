@@ -8,6 +8,8 @@ Follow these rules for the repository. Read [README.md](README.md), [CONTRIBUTIN
 - Make one change for each task or pull request.
 - Do not add separate structure changes, extra changes, or unnecessary layers.
 - If a task becomes large, split it into smaller, separate changes.
+- Keep the human user as the primary Git commit author, and append `Co-authored-by: zac-digital-agent[bot] <371227129+zac-digital-agent[bot]@users.noreply.github.com>` to agent-created commits unless asked otherwise.
+- Use the repository's GitHub App bot identity rather than a personal account when an agent opens or updates a pull request autonomously, where that integration is configured.
 
 ## Architecture
 
