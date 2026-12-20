@@ -67,4 +67,3 @@ jobs:
           persona: auditor
           advanced-security: false
           online-audits: false
-          token: ''
