@@ -21,17 +21,25 @@ export default defineConfig({
     fullyParallel: true,
     workers: '100%',
     forbidOnly: !!process.env.CI,
-    retries: process.env.CI ? 1 : 0,
+    retries: process.env.CI
+        ? [
+            { count: 1 },
+            { count: 2, condition: /Target crashed|worker process exited unexpectedly/ },
+        ]
+        : 0,
+    retryStrategy: 'deferred',
     globalTeardown: './global-teardown.ts',
     reporter: [
         ['html', { open: 'never' }],
-        ['list'],
-        ...(process.env.CI ? [['github'] as const] : []),
+        ...(process.env.CI
+            ? [['failures'] as const, ['github'] as const]
+            : [['list'] as const]),
     ],
 
     use: {
         baseURL: BASE_URL,
         ignoreHTTPSErrors: true,
+        locateOnlyVisible: true,
 
         screenshot: 'only-on-failure',
         video: 'on-first-retry',
