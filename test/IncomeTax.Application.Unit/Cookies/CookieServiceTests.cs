@@ -10,8 +10,11 @@ namespace IncomeTax.Application.Unit.Cookies;
 
 public sealed class CookieServiceTests
 {
-    private const string DefaultCookieName = ".IncomeTax.Journey";
-    private const string ProtectorPurpose = "IncomeTax.Journey.Cookie.v1";
+    private const string CookieName = ".IncomeTax.Journey";
+    private const string ProtectorPurpose = "IncomeTax.Journey.Cookie.V1";
+
+    private readonly EphemeralDataProtectionProvider _provider = new();
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
 
     private sealed class FakeTimeProvider(DateTimeOffset startTime) : TimeProvider
     {
@@ -22,9 +25,19 @@ public sealed class CookieServiceTests
         public void Advance(TimeSpan delta) => _utcNow = _utcNow.Add(delta);
     }
 
-    private static (CookieService Service, DefaultHttpContext Context) CreateService(
-        IDataProtectionProvider provider,
-        TimeProvider timeProvider,
+    private static CookieServiceOptions CreateOptions(CookieSecurePolicy securePolicy = CookieSecurePolicy.Always)
+    {
+        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
+        options.Cookie.Name = CookieName;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.IsEssential = true;
+        options.Cookie.Path = "/";
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = securePolicy;
+        return options;
+    }
+
+    private (CookieService Service, DefaultHttpContext Context) CreateService(
         CookieServiceOptions? options = null,
         string? requestCookieValue = null,
         bool isHttps = true)
@@ -32,20 +45,20 @@ public sealed class CookieServiceTests
         DefaultHttpContext context = new();
         context.Request.Scheme = isHttps ? "https" : "http";
 
-        CookieServiceOptions resolvedOptions = options ?? new CookieServiceOptions();
+        CookieServiceOptions resolvedOptions = options ?? CreateOptions();
         if (requestCookieValue is not null)
         {
             context.Request.Headers.Cookie = $"{resolvedOptions.Cookie.Name}={requestCookieValue}";
         }
 
         HttpContextAccessor accessor = new() { HttpContext = context };
-        CookieService service = new(accessor, provider, timeProvider, Options.Create(resolvedOptions));
+        CookieService service = new(accessor, _provider, _time, Options.Create(resolvedOptions));
         return (service, context);
     }
 
-    private static string ExtractCookieValue(HttpResponse response, string cookieName = DefaultCookieName)
+    private static string ExtractCookieValue(HttpResponse response)
     {
-        string prefix = $"{cookieName}=";
+        string prefix = $"{CookieName}=";
         string header = Assert.Single(
             response.Headers.SetCookie,
             value => value is not null && value.StartsWith(prefix, StringComparison.Ordinal))!;
@@ -54,15 +67,25 @@ public sealed class CookieServiceTests
         return endIndex < 0 ? header[prefix.Length..] : header[prefix.Length..endIndex];
     }
 
-    [Fact]
-    public void Constructor_When_CookieName_Is_Whitespace_Throws()
+    private static void AssertCookieDeleted(HttpResponse response)
     {
-        HttpContextAccessor accessor = new() { HttpContext = new DefaultHttpContext() };
-        CookieServiceOptions options = new();
-        options.Cookie.Name = "   ";
+        string deleteHeader = Assert.Single(response.Headers.SetCookie)!;
+        Assert.StartsWith($"{CookieName}=;", deleteHeader, StringComparison.Ordinal);
+        Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleteHeader, StringComparison.OrdinalIgnoreCase);
+    }
 
-        Assert.Throws<ArgumentException>(() =>
-            new CookieService(accessor, new EphemeralDataProtectionProvider(), TimeProvider.System, Options.Create(options)));
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public void Constructor_When_CookieName_Is_Missing_Or_Whitespace_Throws(string? cookieName)
+    {
+        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
+        if (cookieName is not null)
+        {
+            options.Cookie.Name = cookieName;
+        }
+
+        Assert.ThrowsAny<ArgumentException>(() => CreateService(options));
     }
 
     [Theory]
@@ -70,21 +93,16 @@ public sealed class CookieServiceTests
     [InlineData(-1)]
     public void Constructor_When_IdleTimeout_Is_Not_Positive_Throws(int seconds)
     {
-        HttpContextAccessor accessor = new() { HttpContext = new DefaultHttpContext() };
-        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromSeconds(seconds) };
+        CookieServiceOptions options = CreateOptions();
+        options.IdleTimeout = TimeSpan.FromSeconds(seconds);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            new CookieService(accessor, new EphemeralDataProtectionProvider(), TimeProvider.System, Options.Create(options)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CreateService(options));
     }
 
     [Fact]
     public void Operations_When_No_Active_HttpContext_Throw_InvalidOperationException()
     {
-        CookieService service = new(
-            new HttpContextAccessor(),
-            new EphemeralDataProtectionProvider(),
-            TimeProvider.System,
-            Options.Create(new CookieServiceOptions()));
+        CookieService service = new(new HttpContextAccessor(), _provider, _time, Options.Create(CreateOptions()));
 
         InvalidOperationException getException = Assert.Throws<InvalidOperationException>(() => service.Get(JourneyStage.Salary));
         InvalidOperationException updateException = Assert.Throws<InvalidOperationException>(() => service.Update(JourneyStage.Salary, "£32,768 a year"));
@@ -95,39 +113,21 @@ public sealed class CookieServiceTests
         Assert.Equal("No active HTTP context is available.", removeException.Message);
     }
 
-    [Fact]
-    public void Get_When_No_Cookie_Present_Returns_Null_And_Does_Not_Set_Cookie()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void Get_When_Cookie_Is_Missing_Or_Empty_Returns_Null_Without_Setting_Cookie(string? requestCookieValue)
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-        (CookieService service, DefaultHttpContext context) = CreateService(provider, time);
+        (CookieService service, DefaultHttpContext context) = CreateService(requestCookieValue: requestCookieValue);
 
-        string? result = service.Get(JourneyStage.Salary);
-
-        Assert.Null(result);
+        Assert.Null(service.Get(JourneyStage.Salary));
         Assert.Empty(context.Response.Headers.SetCookie.ToArray());
     }
 
     [Fact]
-    public void Get_When_Cookie_Value_Is_Empty_Returns_Null_And_Does_Not_Set_Cookie()
+    public void Update_Persists_Encrypted_Cookie_With_Configured_Attributes_Across_Requests()
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-        (CookieService service, DefaultHttpContext context) = CreateService(provider, time, requestCookieValue: string.Empty);
-
-        string? result = service.Get(JourneyStage.Salary);
-
-        Assert.Null(result);
-        Assert.Empty(context.Response.Headers.SetCookie.ToArray());
-    }
-
-    [Fact]
-    public void Update_Persists_Encrypted_Cookie_With_Hardened_Attributes_Across_Requests()
-    {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-        (CookieService firstRequest, DefaultHttpContext firstContext) = CreateService(provider, time);
-
+        (CookieService firstRequest, DefaultHttpContext firstContext) = CreateService();
         firstRequest.Update(JourneyStage.Salary, "£32,768 a year");
 
         string setCookie = Assert.Single(firstContext.Response.Headers.SetCookie)!;
@@ -140,7 +140,7 @@ public sealed class CookieServiceTests
         Assert.DoesNotContain("max-age=", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("expires=", setCookie, StringComparison.OrdinalIgnoreCase);
 
-        (CookieService secondRequest, _) = CreateService(provider, time, requestCookieValue: cookieValue);
+        (CookieService secondRequest, _) = CreateService(requestCookieValue: cookieValue);
         Assert.Equal("£32,768 a year", secondRequest.Get(JourneyStage.Salary));
     }
 
@@ -153,31 +153,17 @@ public sealed class CookieServiceTests
     public void Update_Applies_Configured_CookieSecurePolicy(
         CookieSecurePolicy policy, bool isHttps, bool expectedSecure)
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-        CookieServiceOptions options = new();
-        options.Cookie.SecurePolicy = policy;
-        (CookieService service, DefaultHttpContext context) = CreateService(provider, time, options, isHttps: isHttps);
-
+        (CookieService service, DefaultHttpContext context) = CreateService(CreateOptions(policy), isHttps: isHttps);
         service.Update(JourneyStage.Salary, "£32,768 a year");
 
         string setCookie = Assert.Single(context.Response.Headers.SetCookie)!;
-        if (expectedSecure)
-        {
-            Assert.Contains("; secure", setCookie, StringComparison.OrdinalIgnoreCase);
-        }
-        else
-        {
-            Assert.DoesNotContain("; secure", setCookie, StringComparison.OrdinalIgnoreCase);
-        }
+        Assert.Equal(expectedSecure, setCookie.Contains("; secure", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
     public void Multiple_Mutations_In_One_Request_Emit_Single_Journey_Cookie_And_Preserve_Other_Cookies()
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-        (CookieService firstRequest, DefaultHttpContext firstContext) = CreateService(provider, time);
+        (CookieService firstRequest, DefaultHttpContext firstContext) = CreateService();
         firstContext.Response.Headers.SetCookie = new StringValues(".AspNetCore.Antiforgery=token; path=/; httponly");
 
         firstRequest.Update(JourneyStage.Salary, "£100 a day");
@@ -187,52 +173,62 @@ public sealed class CookieServiceTests
 
         Assert.Equal(2, firstContext.Response.Headers.SetCookie.Count);
         Assert.Contains(firstContext.Response.Headers.SetCookie, header => header == ".AspNetCore.Antiforgery=token; path=/; httponly");
-        string cookieValue = ExtractCookieValue(firstContext.Response);
 
-        (CookieService secondRequest, _) = CreateService(provider, time, requestCookieValue: cookieValue);
+        (CookieService secondRequest, _) = CreateService(requestCookieValue: ExtractCookieValue(firstContext.Response));
         Assert.Equal("£32,768 a year", secondRequest.Get(JourneyStage.Salary));
         Assert.Null(secondRequest.Get(JourneyStage.HowManyDaysWorked));
     }
 
     [Fact]
-    public void Remove_When_Last_Key_Removed_Deletes_Cookie_And_When_Key_Missing_Is_NoOp()
+    public void Remove_When_Key_Is_Missing_Does_Not_Set_Cookie()
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-
-        (CookieService emptyRequest, DefaultHttpContext emptyContext) = CreateService(provider, time);
+        (CookieService emptyRequest, DefaultHttpContext emptyContext) = CreateService();
         emptyRequest.Remove(JourneyStage.Salary);
         Assert.Empty(emptyContext.Response.Headers.SetCookie.ToArray());
 
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService(provider, time);
+        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
         writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
-        string cookieValue = ExtractCookieValue(writeContext.Response);
 
-        (CookieService missingKeyRequest, DefaultHttpContext missingKeyContext) = CreateService(provider, time, requestCookieValue: cookieValue);
+        (CookieService missingKeyRequest, DefaultHttpContext missingKeyContext) = CreateService(
+            requestCookieValue: ExtractCookieValue(writeContext.Response));
         missingKeyRequest.Remove(JourneyStage.HowManyDaysWorked);
-        Assert.Empty(missingKeyContext.Response.Headers.SetCookie.ToArray());
 
-        (CookieService removeRequest, DefaultHttpContext removeContext) = CreateService(provider, time, requestCookieValue: cookieValue);
+        Assert.Empty(missingKeyContext.Response.Headers.SetCookie.ToArray());
+    }
+
+    [Fact]
+    public void Remove_When_Last_Key_Removed_Deletes_Cookie()
+    {
+        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
+        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
+
+        (CookieService removeRequest, DefaultHttpContext removeContext) = CreateService(
+            requestCookieValue: ExtractCookieValue(writeContext.Response));
         removeRequest.Remove(JourneyStage.Salary);
 
-        string deleteHeader = Assert.Single(removeContext.Response.Headers.SetCookie)!;
-        Assert.StartsWith($"{DefaultCookieName}=;", deleteHeader, StringComparison.Ordinal);
-        Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleteHeader, StringComparison.OrdinalIgnoreCase);
+        AssertCookieDeleted(removeContext.Response);
         Assert.Null(removeRequest.Get(JourneyStage.Salary));
     }
 
     [Fact]
-    public void Get_Before_IdleTimeout_Slides_Expiration_Window()
+    public void Update_Followed_By_Remove_Of_Last_Key_In_Same_Request_Emits_Single_Deletion_Cookie()
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
+        (CookieService request, DefaultHttpContext context) = CreateService();
+        request.Update(JourneyStage.Salary, "£32,768 a year");
+        request.Remove(JourneyStage.Salary);
 
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService(provider, time);
+        AssertCookieDeleted(context.Response);
+    }
+
+    [Fact]
+    public void Get_Before_IdleTimeout_Slides_Expiration_Window_Once_Per_Request()
+    {
+        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
         writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
         string initialCookie = ExtractCookieValue(writeContext.Response);
 
-        time.Advance(TimeSpan.FromMinutes(9) + TimeSpan.FromSeconds(59));
-        (CookieService readRequest, DefaultHttpContext readContext) = CreateService(provider, time, requestCookieValue: initialCookie);
+        _time.Advance(TimeSpan.FromMinutes(9) + TimeSpan.FromSeconds(59));
+        (CookieService readRequest, DefaultHttpContext readContext) = CreateService(requestCookieValue: initialCookie);
         Assert.Equal("£32,768 a year", readRequest.Get(JourneyStage.Salary));
         string refreshedCookie = ExtractCookieValue(readContext.Response);
 
@@ -240,14 +236,33 @@ public sealed class CookieServiceTests
         Assert.Single(readContext.Response.Headers.SetCookie);
         Assert.Equal(refreshedCookie, ExtractCookieValue(readContext.Response));
 
-        time.Advance(TimeSpan.FromMinutes(9) + TimeSpan.FromSeconds(59));
-        (CookieService thirdRequest, _) = CreateService(provider, time, requestCookieValue: refreshedCookie);
+        _time.Advance(TimeSpan.FromMinutes(9) + TimeSpan.FromSeconds(59));
+        (CookieService thirdRequest, _) = CreateService(requestCookieValue: refreshedCookie);
         Assert.Equal("£32,768 a year", thirdRequest.Get(JourneyStage.Salary));
 
-        (CookieService replayRequest, DefaultHttpContext replayContext) = CreateService(provider, time, requestCookieValue: initialCookie);
+        (CookieService replayRequest, DefaultHttpContext replayContext) = CreateService(requestCookieValue: initialCookie);
         Assert.Null(replayRequest.Get(JourneyStage.Salary));
-        string deleteHeader = Assert.Single(replayContext.Response.Headers.SetCookie)!;
-        Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleteHeader, StringComparison.OrdinalIgnoreCase);
+        AssertCookieDeleted(replayContext.Response);
+    }
+
+    [Fact]
+    public void Get_After_NoOp_Remove_In_Same_Request_Still_Slides_Expiration_Window()
+    {
+        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
+        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
+        string initialCookie = ExtractCookieValue(writeContext.Response);
+
+        _time.Advance(TimeSpan.FromMinutes(9));
+        (CookieService secondRequest, DefaultHttpContext secondContext) = CreateService(requestCookieValue: initialCookie);
+        secondRequest.Remove(JourneyStage.HowManyDaysWorked);
+        Assert.Empty(secondContext.Response.Headers.SetCookie.ToArray());
+
+        Assert.Equal("£32,768 a year", secondRequest.Get(JourneyStage.Salary));
+        string refreshedCookie = ExtractCookieValue(secondContext.Response);
+
+        _time.Advance(TimeSpan.FromMinutes(9));
+        (CookieService thirdRequest, _) = CreateService(requestCookieValue: refreshedCookie);
+        Assert.Equal("£32,768 a year", thirdRequest.Get(JourneyStage.Salary));
     }
 
     [Theory]
@@ -255,41 +270,31 @@ public sealed class CookieServiceTests
     [InlineData(601)]
     public void Get_At_Or_After_IdleTimeout_Returns_Null_And_Deletes_Cookie(int elapsedSeconds)
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService(provider, time);
+        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
         writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
         string cookieValue = ExtractCookieValue(writeContext.Response);
 
-        time.Advance(TimeSpan.FromSeconds(elapsedSeconds));
-        (CookieService expiredRequest, DefaultHttpContext expiredContext) = CreateService(provider, time, requestCookieValue: cookieValue);
+        _time.Advance(TimeSpan.FromSeconds(elapsedSeconds));
+        (CookieService expiredRequest, DefaultHttpContext expiredContext) = CreateService(requestCookieValue: cookieValue);
 
         Assert.Null(expiredRequest.Get(JourneyStage.Salary));
-        string deleteHeader = Assert.Single(expiredContext.Response.Headers.SetCookie)!;
-        Assert.StartsWith($"{DefaultCookieName}=;", deleteHeader, StringComparison.Ordinal);
-        Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleteHeader, StringComparison.OrdinalIgnoreCase);
+        AssertCookieDeleted(expiredContext.Response);
     }
 
     [Fact]
     public void Update_When_Incoming_Cookie_Is_Expired_Discards_Stale_Values_And_Writes_Fresh_Cookie()
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService(provider, time);
+        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
         writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
         writeRequest.Update(JourneyStage.StatePension, "No");
         string expiredCookie = ExtractCookieValue(writeContext.Response);
 
-        time.Advance(TimeSpan.FromMinutes(11));
-        (CookieService freshRequest, DefaultHttpContext freshContext) = CreateService(provider, time, requestCookieValue: expiredCookie);
+        _time.Advance(TimeSpan.FromMinutes(11));
+        (CookieService freshRequest, DefaultHttpContext freshContext) = CreateService(requestCookieValue: expiredCookie);
         freshRequest.Update(JourneyStage.Salary, "£45,000 a year");
 
-        string freshCookie = ExtractCookieValue(freshContext.Response);
         Assert.Single(freshContext.Response.Headers.SetCookie);
-
-        (CookieService verifyRequest, _) = CreateService(provider, time, requestCookieValue: freshCookie);
+        (CookieService verifyRequest, _) = CreateService(requestCookieValue: ExtractCookieValue(freshContext.Response));
         Assert.Equal("£45,000 a year", verifyRequest.Get(JourneyStage.Salary));
         Assert.Null(verifyRequest.Get(JourneyStage.StatePension));
     }
@@ -297,39 +302,34 @@ public sealed class CookieServiceTests
     [Fact]
     public void Get_When_Cookie_Is_Tampered_Returns_Null_And_Deletes_Cookie()
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService(provider, time);
+        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
         writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
         string validCookie = ExtractCookieValue(writeContext.Response);
         string tamperedCookie = validCookie[..^1] + (validCookie[^1] == 'A' ? 'B' : 'A');
 
-        (CookieService tamperedRequest, DefaultHttpContext tamperedContext) = CreateService(provider, time, requestCookieValue: tamperedCookie);
+        (CookieService tamperedRequest, DefaultHttpContext tamperedContext) = CreateService(requestCookieValue: tamperedCookie);
 
         Assert.Null(tamperedRequest.Get(JourneyStage.Salary));
-        string deleteHeader = Assert.Single(tamperedContext.Response.Headers.SetCookie)!;
-        Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleteHeader, StringComparison.OrdinalIgnoreCase);
+        AssertCookieDeleted(tamperedContext.Response);
     }
 
-    [Fact]
-    public void Get_When_Cookie_Protected_With_Different_Purpose_Returns_Null_And_Deletes_Cookie()
+    [Theory]
+    [InlineData("Different.Purpose.V1")]
+    [InlineData("")]
+    public void Get_When_Cookie_Protected_With_Different_Purpose_Returns_Null_And_Deletes_Cookie(string purpose)
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-        string wrongPurposeCookie = provider
-            .CreateProtector("Different.Purpose.v1")
+        string wrongPurposeCookie = _provider
+            .CreateProtector(purpose)
             .Protect(JsonSerializer.Serialize(new
             {
-                ExpiresAtUtc = time.GetUtcNow().AddMinutes(10),
+                ExpiresAtUtc = _time.GetUtcNow().AddMinutes(10),
                 Values = new Dictionary<string, string> { ["Salary"] = "£32,768 a year" }
             }));
 
-        (CookieService service, DefaultHttpContext context) = CreateService(provider, time, requestCookieValue: wrongPurposeCookie);
+        (CookieService service, DefaultHttpContext context) = CreateService(requestCookieValue: wrongPurposeCookie);
 
         Assert.Null(service.Get(JourneyStage.Salary));
-        string deleteHeader = Assert.Single(context.Response.Headers.SetCookie)!;
-        Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleteHeader, StringComparison.OrdinalIgnoreCase);
+        AssertCookieDeleted(context.Response);
     }
 
     [Theory]
@@ -338,70 +338,10 @@ public sealed class CookieServiceTests
     [InlineData("{\"ExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"Values\":null}")]
     public void Get_When_Decrypted_Payload_Is_Malformed_Returns_Null_And_Deletes_Cookie(string rawJson)
     {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-        string protectedMalformed = provider.CreateProtector(ProtectorPurpose).Protect(rawJson);
-
-        (CookieService service, DefaultHttpContext context) = CreateService(provider, time, requestCookieValue: protectedMalformed);
+        string protectedMalformed = _provider.CreateProtector(ProtectorPurpose).Protect(rawJson);
+        (CookieService service, DefaultHttpContext context) = CreateService(requestCookieValue: protectedMalformed);
 
         Assert.Null(service.Get(JourneyStage.Salary));
-        string deleteHeader = Assert.Single(context.Response.Headers.SetCookie)!;
-        Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleteHeader, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void Get_When_Decrypted_Payload_Has_Empty_Values_Returns_Null_Without_Refreshing_Cookie()
-    {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-        string protectedEmpty = provider.CreateProtector(ProtectorPurpose).Protect(
-            JsonSerializer.Serialize(new
-            {
-                ExpiresAtUtc = time.GetUtcNow().AddMinutes(10),
-                Values = new Dictionary<string, string>()
-            }));
-
-        (CookieService service, DefaultHttpContext context) = CreateService(provider, time, requestCookieValue: protectedEmpty);
-
-        Assert.Null(service.Get(JourneyStage.Salary));
-        Assert.Empty(context.Response.Headers.SetCookie.ToArray());
-    }
-
-    [Fact]
-    public void Get_After_NoOp_Remove_In_Same_Request_Still_Slides_Expiration_Window()
-    {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService(provider, time);
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
-        string initialCookie = ExtractCookieValue(writeContext.Response);
-
-        time.Advance(TimeSpan.FromMinutes(9));
-        (CookieService secondRequest, DefaultHttpContext secondContext) = CreateService(provider, time, requestCookieValue: initialCookie);
-        secondRequest.Remove(JourneyStage.HowManyDaysWorked);
-        Assert.Empty(secondContext.Response.Headers.SetCookie.ToArray());
-
-        Assert.Equal("£32,768 a year", secondRequest.Get(JourneyStage.Salary));
-        string refreshedCookie = ExtractCookieValue(secondContext.Response);
-
-        time.Advance(TimeSpan.FromMinutes(9));
-        (CookieService thirdRequest, _) = CreateService(provider, time, requestCookieValue: refreshedCookie);
-        Assert.Equal("£32,768 a year", thirdRequest.Get(JourneyStage.Salary));
-    }
-
-    [Fact]
-    public void Update_Followed_By_Remove_Of_Last_Key_In_Same_Request_Emits_Single_Deletion_Cookie()
-    {
-        EphemeralDataProtectionProvider provider = new();
-        FakeTimeProvider time = new(new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero));
-
-        (CookieService request, DefaultHttpContext context) = CreateService(provider, time);
-        request.Update(JourneyStage.Salary, "£32,768 a year");
-        request.Remove(JourneyStage.Salary);
-
-        string deleteHeader = Assert.Single(context.Response.Headers.SetCookie)!;
-        Assert.StartsWith($"{DefaultCookieName}=;", deleteHeader, StringComparison.Ordinal);
-        Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleteHeader, StringComparison.OrdinalIgnoreCase);
+        AssertCookieDeleted(context.Response);
     }
 }

@@ -10,7 +10,9 @@ namespace IncomeTax.Application.Cookies;
 
 public sealed class CookieService
 {
-    private const string ProtectorPurpose = "IncomeTax.Journey.Cookie.v1";
+    // Isolates journey cookie encryption from other Data Protection consumers (e.g. antiforgery);
+    // bump the version to invalidate existing cookies if the payload schema changes.
+    private const string ProtectorPurpose = "IncomeTax.Journey.Cookie.V1";
 
     private readonly IHttpContextAccessor _accessor;
     private readonly IDataProtector _protector;
@@ -50,6 +52,8 @@ public sealed class CookieService
     {
         HttpContext context = GetHttpContext();
         Dictionary<string, string> state = LoadState(context);
+
+        // Slide the idle timeout once per request when active journey state is read.
         if (!_cookieWritten && state.Count > 0)
         {
             WriteCookie(context, state);
@@ -81,6 +85,7 @@ public sealed class CookieService
 
     private Dictionary<string, string> LoadState(HttpContext context)
     {
+        // Cache decrypted state for this scoped request so repeated reads/writes share one copy.
         if (_state is not null)
         {
             return _state;
@@ -93,19 +98,20 @@ public sealed class CookieService
             return _state;
         }
 
-        JourneyCookiePayload? payload = TryUnprotectPayload(rawCookie);
+        JourneyCookiePayload? payload = TryReadPayload(rawCookie);
         if (payload is null || payload.ExpiresAtUtc <= _timeProvider.GetUtcNow())
         {
-            _state = new Dictionary<string, string>(StringComparer.Ordinal);
+            // Clear tampered, malformed, or idle-expired cookies from the browser immediately.
             DeleteCookie(context);
+            _state = new Dictionary<string, string>(StringComparer.Ordinal);
             return _state;
         }
 
-        _state = new Dictionary<string, string>(payload.Values, StringComparer.Ordinal);
+        _state = payload.Values;
         return _state;
     }
 
-    private JourneyCookiePayload? TryUnprotectPayload(string rawCookie)
+    private JourneyCookiePayload? TryReadPayload(string rawCookie)
     {
         try
         {
@@ -122,35 +128,21 @@ public sealed class CookieService
     private void WriteCookie(HttpContext context, Dictionary<string, string> state)
     {
         DateTimeOffset expiresAtUtc = _timeProvider.GetUtcNow().Add(_options.IdleTimeout);
-        string json = JsonSerializer.Serialize(new JourneyCookiePayload(expiresAtUtc, state));
-        string protectedValue = _protector.Protect(json);
+        string protectedValue = _protector.Protect(JsonSerializer.Serialize(new JourneyCookiePayload(expiresAtUtc, state)));
 
-        RemovePendingCookieHeader(context.Response);
+        // Response.Cookies.Append does not deduplicate, so strip any earlier header for this cookie from the same request.
+        string prefix = $"{_cookieName}=";
+        string?[] otherCookies = context.Response.Headers.SetCookie
+            .Where(header => header is not null && !header.StartsWith(prefix, StringComparison.Ordinal))
+            .ToArray();
+        context.Response.Headers.SetCookie = new StringValues(otherCookies);
+
         context.Response.Cookies.Append(_cookieName, protectedValue, _options.Cookie.Build(context));
         _cookieWritten = true;
     }
 
-    private void DeleteCookie(HttpContext context)
-    {
+    private void DeleteCookie(HttpContext context) =>
         context.Response.Cookies.Delete(_cookieName, _options.Cookie.Build(context));
-        _cookieWritten = false;
-    }
-
-    private void RemovePendingCookieHeader(HttpResponse response)
-    {
-        StringValues existingHeaders = response.Headers.SetCookie;
-        if (existingHeaders.Count == 0)
-        {
-            return;
-        }
-
-        string prefix = $"{_cookieName}=";
-        string?[] preserved = existingHeaders
-            .Where(header => header is not null && !header.StartsWith(prefix, StringComparison.Ordinal))
-            .ToArray();
-
-        response.Headers.SetCookie = new StringValues(preserved);
-    }
 
     private sealed record JourneyCookiePayload(DateTimeOffset ExpiresAtUtc, Dictionary<string, string> Values);
 }

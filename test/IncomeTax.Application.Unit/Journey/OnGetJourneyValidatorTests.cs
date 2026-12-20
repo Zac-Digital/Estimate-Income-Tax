@@ -19,11 +19,14 @@ public sealed class OnGetJourneyValidatorTests
             HttpContext = new DefaultHttpContext()
         };
 
+        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
+        options.Cookie.Name = ".IncomeTax.Journey";
+
         _cookieService = new CookieService(
             accessor,
             new EphemeralDataProtectionProvider(),
             TimeProvider.System,
-            Options.Create(new CookieServiceOptions()));
+            Options.Create(options));
 
         _onGetJourneyValidator = new OnGetJourneyValidator(_cookieService);
     }
