@@ -74,6 +74,6 @@ jobs:
         with:
           inputs: ${{ steps.list.outputs.target }}
           persona: auditor
-          # Upload SARIF on all runs except fork PRs, where GITHUB_TOKEN lacks security-events: write.
-          advanced-security: ${{ github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork }}
+          # Upload SARIF on main, scheduled, and manual runs; keep pull requests in CLI mode so any auditor finding fails the check.
+          advanced-security: ${{ github.event_name != 'pull_request' }}
           online-audits: true
