@@ -7,9 +7,11 @@ import {defineConfig, devices} from '@playwright/test';
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const CHECKOUT_HASH = crypto.createHash('sha256').update(REPO_ROOT).digest();
 const DEFAULT_INGRESS_PORT = 18000 + (CHECKOUT_HASH.readUInt16BE(0) % 30000);
+const DEFAULT_SUBNET_PREFIX = `10.${200 + (CHECKOUT_HASH[2] % 55)}.${CHECKOUT_HASH[3]}`;
 
 // Exported so global-teardown.ts tears down the exact same Compose stack; env vars allow explicit overrides.
 export const INGRESS_PORT = process.env.INGRESS_PORT ?? String(DEFAULT_INGRESS_PORT);
+export const COMPOSE_SUBNET_PREFIX = process.env.COMPOSE_SUBNET_PREFIX ?? DEFAULT_SUBNET_PREFIX;
 export const COMPOSE_PROJECT_NAME =
     process.env.COMPOSE_PROJECT_NAME ?? `estimate-income-tax-${CHECKOUT_HASH.subarray(0, 4).toString('hex')}`;
 export const COMPOSE_FILE = path.resolve(REPO_ROOT, 'compose.yaml');
@@ -42,6 +44,7 @@ export default defineConfig({
         command: `docker compose -p "${COMPOSE_PROJECT_NAME}" -f "${COMPOSE_FILE}" up --build`,
         env: {
             INGRESS_PORT,
+            COMPOSE_SUBNET_PREFIX,
         },
         gracefulShutdown: {
             signal: 'SIGTERM',

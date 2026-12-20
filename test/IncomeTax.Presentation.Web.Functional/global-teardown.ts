@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import {COMPOSE_FILE, COMPOSE_PROJECT_NAME, INGRESS_PORT} from './playwright.config';
+import {COMPOSE_FILE, COMPOSE_PROJECT_NAME, COMPOSE_SUBNET_PREFIX, INGRESS_PORT} from './playwright.config';
 
 const DOCKER_BINARY_NAME = process.platform === 'win32' ? 'docker.exe' : 'docker';
 
@@ -45,6 +45,7 @@ export default function globalTeardown(): void {
             env: {
                 ...process.env,
                 INGRESS_PORT,
+                COMPOSE_SUBNET_PREFIX,
             },
             stdio: 'inherit',
         },
