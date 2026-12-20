@@ -23,7 +23,7 @@
   "dependencies": {
     "esbuild": "0.28.2",
     "esbuild-sass-plugin": "3.7.0",
-    "govuk-frontend": "6.5.1",
-    "sass": "1.104.1"
+    "govuk-frontend": "6.6.0",
+    "sass": "1.109.0"
   }
 }
