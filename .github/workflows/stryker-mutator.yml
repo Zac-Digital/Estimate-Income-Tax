@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - '.config/dotnet-tools.json'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'IncomeTax.slnx'
@@ -18,6 +19,7 @@ on:
     branches:
       - 'main'
     paths:
+      - '.config/dotnet-tools.json'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'IncomeTax.slnx'
@@ -49,13 +51,13 @@ jobs:
       - name: Setup .NET
         uses: $/.github/actions/setup-dotnet
 
-      - name: Install Stryker Mutator
+      - name: Restore .NET Tooling
         shell: bash
-        run: dotnet tool install --global dotnet-stryker
+        run: dotnet tool restore
 
       - name: Run Stryker Mutator
         shell: bash
-        run: dotnet stryker --configuration Release -f .github/stryker-mutator-config.json -O StrykerOutput --skip-version-check --concurrency "$(nproc)"
+        run: dotnet tool run dotnet-stryker -- --configuration Release -f .github/stryker-mutator-config.json -O StrykerOutput --skip-version-check --concurrency "$(nproc)"
 
       - name: Generate Markdown Report
         if: ${{ !cancelled() }}
