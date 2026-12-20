@@ -25,33 +25,42 @@ jobs:
 
       - name: Determine Files to Scan
         id: list
+        shell: bash
         run: |
-          FILES=""
-          SKIP=false
+          set -euo pipefail
 
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
-            FILES=.github/
+            echo "target=.github/" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            FILES=$(git diff --name-only --diff-filter=d ${TARGET} HEAD | grep -E '^\.github\/.*\.ya?ml$' | grep -vE '(^|\/)zizmor\.ya?ml$' | xargs || true)
-          fi
+          mapfile -d '' -t FILES < <(git diff -z --name-only --diff-filter=d "$TARGET" HEAD -- ':(glob).github/**/*.yml' ':(glob).github/**/*.yaml')
+          wait "$!"
 
-          if [ -z "${FILES}" ]; then
+          if (( ${#FILES[@]} == 0 )); then
             echo "No Workflows/Actions Changed - Skipping..."
-            SKIP=true
-          else
-            echo "Scanning Workflows/Actions:"
-            echo "${FILES}"
+            exit 0
           fi
 
-          echo "files=$FILES" >> $GITHUB_OUTPUT
-          echo "skip=$SKIP" >> $GITHUB_OUTPUT
+          for file in "${FILES[@]}"; do
+            if [[ "$file" == .github/zizmor.y*ml ]]; then
+              echo "Zizmor Config Changed - Running Full Scan"
+              echo "target=.github/" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+
+          echo "Scanning Workflows/Actions:"
+          printf '%s\n' "${FILES[@]}"
+
+          mkdir -p .staging
+          cp --parents -- "${FILES[@]}" .staging/
+          echo "target=./.staging" >> "$GITHUB_OUTPUT"
         env:
           TARGET: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
 
       - name: Run Zizmor Static Analysis
-        if: ${{ steps.list.outputs.skip == 'false' }}
+        if: ${{ steps.list.outputs.target != '' }}
         uses: docker://ghcr.io/zizmorcore/zizmor@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
         with:
-          args: --persona auditor ${{ steps.list.outputs.files }}
+          args: --persona auditor -- ${{ steps.list.outputs.target }}
