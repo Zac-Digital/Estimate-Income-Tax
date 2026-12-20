@@ -28,18 +28,17 @@ public static class Program
         });
 
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddSession(options =>
+        builder.Services.AddDataProtection();
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.Configure<JourneySessionOptions>(options =>
         {
-            options.Cookie.HttpOnly = true;
-            options.Cookie.IsEssential = true;
-            options.Cookie.SameSite = SameSiteMode.Lax;
-            options.Cookie.SecurePolicy = cookieSecurePolicy;
             options.IdleTimeout = TimeSpan.FromMinutes(10);
+            options.SecurePolicy = cookieSecurePolicy;
         });
 
-        builder.Services.AddTransient<SessionService>();
-        builder.Services.AddTransient<OnGetJourneyValidator>();
-        builder.Services.AddTransient<OnPostJourneyValidator>();
+        builder.Services.AddScoped<SessionService>();
+        builder.Services.AddScoped<OnGetJourneyValidator>();
+        builder.Services.AddScoped<OnPostJourneyValidator>();
 
         WebApplication app = builder.Build();
 
@@ -75,7 +74,6 @@ public static class Program
 
         app.UseRequestLocalization(localisationOptions);
         app.UseRouting();
-        app.UseSession();
         app.MapStaticAssets();
         app.MapRazorPages().WithStaticAssets();
 
