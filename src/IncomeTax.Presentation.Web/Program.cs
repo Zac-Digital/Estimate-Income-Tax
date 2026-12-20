@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
+using IncomeTax.Application.Cookies;
 using IncomeTax.Application.Journey;
-using IncomeTax.Application.Session;
+using IncomeTax.Domain.Cookies;
 using IncomeTax.Presentation.Web.Filters;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -28,18 +29,22 @@ public static class Program
         });
 
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddSession(options =>
+        builder.Services.AddDataProtection();
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.Configure<CookieServiceOptions>(options =>
         {
+            options.IdleTimeout = TimeSpan.FromMinutes(10);
+            options.Cookie.Name = ".IncomeTax.Journey";
             options.Cookie.HttpOnly = true;
             options.Cookie.IsEssential = true;
+            options.Cookie.Path = "/";
             options.Cookie.SameSite = SameSiteMode.Lax;
             options.Cookie.SecurePolicy = cookieSecurePolicy;
-            options.IdleTimeout = TimeSpan.FromMinutes(10);
         });
 
-        builder.Services.AddTransient<SessionService>();
-        builder.Services.AddTransient<OnGetJourneyValidator>();
-        builder.Services.AddTransient<OnPostJourneyValidator>();
+        builder.Services.AddScoped<CookieService>();
+        builder.Services.AddScoped<OnGetJourneyValidator>();
+        builder.Services.AddScoped<OnPostJourneyValidator>();
 
         WebApplication app = builder.Build();
 
@@ -75,7 +80,6 @@ public static class Program
 
         app.UseRequestLocalization(localisationOptions);
         app.UseRouting();
-        app.UseSession();
         app.MapStaticAssets();
         app.MapRazorPages().WithStaticAssets();
 

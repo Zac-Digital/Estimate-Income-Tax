@@ -23,7 +23,7 @@ The codebase uses a layered clean architecture with source and test directories.
 ### Source
 
 - **Domain layer**: Contains shared models and constants. It does not depend on other layers.
-- **Application layer**: Contains business logic, journey rules, and session services. It depends on the domain layer.
+- **Application layer**: Contains business logic, journey rules, and cookie services. It depends on the domain layer.
 - **Presentation layer**: Contains the web interface, request filters, and static assets. It depends on the application and domain layers.
 - **Frontend build project**: Builds stylesheets and copies the GOV.UK Frontend assets into the web project.
 

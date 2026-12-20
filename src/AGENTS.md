@@ -4,8 +4,8 @@ Follow these rules when you change application source code or frontend build fil
 
 ## Layer Boundaries
 
-- **Domain**: Keep shared models, enums, and constants in this layer. Do not add references to other layers or external frameworks.
-- **Application**: Keep business logic, journey rules, and session services in this layer. Depend only on the domain layer and the minimum platform types that are necessary.
+- **Domain**: Keep shared models, enums, and constants in this layer. Do not add references to other layers.
+- **Application**: Keep business logic, journey rules, and cookie services in this layer. Depend only on the domain layer and the minimum platform types that are necessary.
 - **Presentation**: Keep Razor Pages, user interface templates, and page filters in this layer. Put business logic and journey checks in the application layer.
 - **Frontend build**: Keep stylesheet sources and asset build scripts in this project. Build the static assets again after a style or frontend package change. Do not change built static assets manually.
 
@@ -24,7 +24,7 @@ Follow these rules when you change application source code or frontend build fil
 - Check frontend changes against the GOV.UK Design System and GOV.UK Frontend documentation. Justify each frontend change against that guidance, and include links to the relevant documentation in the pull request.
 - Keep page handlers simple. Use framework validation attributes to check input.
 - Control navigation between journey steps with central filters and application validators.
-- Read and write user journey state with the session service.
+- Read and write user journey state with the cookie service.
 - Add semantic labels and stable test attributes to interactive elements for functional tests.
 
 ## Scope and Comments

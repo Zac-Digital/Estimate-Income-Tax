@@ -1,22 +1,22 @@
 using IncomeTax.Application.Common;
-using IncomeTax.Application.Session;
+using IncomeTax.Application.Cookies;
 using IncomeTax.Domain.Journey;
 
 namespace IncomeTax.Application.Journey;
 
 internal static class JourneyStateRules
 {
-    internal static bool HasPeriod(SessionService sessionService, string expectedPeriod)
+    internal static bool HasPeriod(CookieService cookieService, string expectedPeriod)
     {
-        string? period = SalarySplit.Split(sessionService.Get(JourneyStage.Salary)).Period;
+        string? period = SalarySplit.Split(cookieService.Get(JourneyStage.Salary)).Period;
         return string.Equals(period, expectedPeriod, StringComparison.OrdinalIgnoreCase);
     }
 
-    internal static bool TryValidateBeforeStatePension(SessionService sessionService, out string? redirectPage)
+    internal static bool TryValidateBeforeStatePension(CookieService cookieService, out string? redirectPage)
     {
-        string? period = SalarySplit.Split(sessionService.Get(JourneyStage.Salary)).Period;
+        string? period = SalarySplit.Split(cookieService.Get(JourneyStage.Salary)).Period;
 
-        if (HasStaleOptionalStage(sessionService, period))
+        if (HasStaleOptionalStage(cookieService, period))
         {
             redirectPage = nameof(JourneyStage.Salary);
             return false;
@@ -24,7 +24,7 @@ internal static class JourneyStateRules
 
         if (string.Equals(period, SalaryPeriod.Day, StringComparison.OrdinalIgnoreCase))
         {
-            if (!HasValue(sessionService, JourneyStage.HowManyDaysWorked))
+            if (!HasValue(cookieService, JourneyStage.HowManyDaysWorked))
             {
                 redirectPage = nameof(JourneyStage.HowManyDaysWorked);
                 return false;
@@ -36,7 +36,7 @@ internal static class JourneyStateRules
 
         if (string.Equals(period, SalaryPeriod.Hour, StringComparison.OrdinalIgnoreCase))
         {
-            if (!HasValue(sessionService, JourneyStage.HowManyHoursWorked))
+            if (!HasValue(cookieService, JourneyStage.HowManyHoursWorked))
             {
                 redirectPage = nameof(JourneyStage.HowManyHoursWorked);
                 return false;
@@ -56,11 +56,11 @@ internal static class JourneyStateRules
         return false;
     }
 
-    internal static bool TryValidateComplete(SessionService sessionService, out string? redirectPage)
+    internal static bool TryValidateComplete(CookieService cookieService, out string? redirectPage)
     {
-        if (!TryValidateBeforeStatePension(sessionService, out redirectPage)) return false;
+        if (!TryValidateBeforeStatePension(cookieService, out redirectPage)) return false;
 
-        if (!HasValue(sessionService, JourneyStage.StatePension))
+        if (!HasValue(cookieService, JourneyStage.StatePension))
         {
             redirectPage = nameof(JourneyStage.StatePension);
             return false;
@@ -69,14 +69,14 @@ internal static class JourneyStateRules
         return true;
     }
 
-    private static bool HasStaleOptionalStage(SessionService sessionService, string? period) =>
-        (HasValue(sessionService, JourneyStage.HowManyDaysWorked) &&
+    private static bool HasStaleOptionalStage(CookieService cookieService, string? period) =>
+        (HasValue(cookieService, JourneyStage.HowManyDaysWorked) &&
          !string.Equals(period, SalaryPeriod.Day, StringComparison.OrdinalIgnoreCase)) ||
-        (HasValue(sessionService, JourneyStage.HowManyHoursWorked) &&
+        (HasValue(cookieService, JourneyStage.HowManyHoursWorked) &&
          !string.Equals(period, SalaryPeriod.Hour, StringComparison.OrdinalIgnoreCase));
 
-    private static bool HasValue(SessionService sessionService, JourneyStage stage) =>
-        !string.IsNullOrWhiteSpace(sessionService.Get(stage));
+    private static bool HasValue(CookieService cookieService, JourneyStage stage) =>
+        !string.IsNullOrWhiteSpace(cookieService.Get(stage));
 
     private static bool IsCorePeriod(string? period) =>
         string.Equals(period, SalaryPeriod.Year, StringComparison.OrdinalIgnoreCase) ||

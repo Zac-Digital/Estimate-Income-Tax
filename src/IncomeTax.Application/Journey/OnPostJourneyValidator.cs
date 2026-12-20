@@ -1,22 +1,22 @@
-﻿using IncomeTax.Application.Session;
+﻿using IncomeTax.Application.Cookies;
 using IncomeTax.Domain.Journey;
 
 namespace IncomeTax.Application.Journey;
 
-public sealed class OnPostJourneyValidator(SessionService sessionService)
+public sealed class OnPostJourneyValidator(CookieService cookieService)
 {
     public bool ShouldNavigateToCheckAnswers(string currentPage)
     {
         return currentPage switch
         {
             nameof(JourneyStage.Index) or nameof(JourneyStage.StatePension) or nameof(JourneyStage.CheckAnswers) => false,
-            nameof(JourneyStage.Salary) => JourneyStateRules.TryValidateComplete(sessionService, out string? _),
+            nameof(JourneyStage.Salary) => JourneyStateRules.TryValidateComplete(cookieService, out string? _),
             nameof(JourneyStage.HowManyDaysWorked) =>
-                JourneyStateRules.HasPeriod(sessionService, SalaryPeriod.Day) &&
-                JourneyStateRules.TryValidateComplete(sessionService, out string? _),
+                JourneyStateRules.HasPeriod(cookieService, SalaryPeriod.Day) &&
+                JourneyStateRules.TryValidateComplete(cookieService, out string? _),
             nameof(JourneyStage.HowManyHoursWorked) =>
-                JourneyStateRules.HasPeriod(sessionService, SalaryPeriod.Hour) &&
-                JourneyStateRules.TryValidateComplete(sessionService, out string? _),
+                JourneyStateRules.HasPeriod(cookieService, SalaryPeriod.Hour) &&
+                JourneyStateRules.TryValidateComplete(cookieService, out string? _),
             _ => throw new ArgumentOutOfRangeException(nameof(currentPage))
         };
     }
