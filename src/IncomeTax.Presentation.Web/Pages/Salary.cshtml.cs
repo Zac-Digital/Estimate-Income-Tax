@@ -20,7 +20,7 @@ public sealed class Salary(CookieService cookieService) : PageModel
 
     [BindProperty]
     [Required]
-    [AllowedValues("a year", "a month", "every 4 weeks", "a week", "a day", "an hour")]
+    [AllowedValues(SalaryPeriod.Year, SalaryPeriod.Month, SalaryPeriod.EveryFourWeeks, SalaryPeriod.Week, SalaryPeriod.Day, SalaryPeriod.Hour)]
     public string? Period { get; set; }
 
     public void OnGet()
@@ -38,12 +38,12 @@ public sealed class Salary(CookieService cookieService) : PageModel
         cookieService.Update(JourneyStage.Salary,
             $"{Amount?.ToString("C", Culture).Replace(".00", "")} {Period}");
 
-        switch (Period?.ToUpperInvariant())
+        switch (Period)
         {
-            case "A DAY":
+            case SalaryPeriod.Day:
                 cookieService.Remove(JourneyStage.HowManyHoursWorked);
                 return RedirectToPage(nameof(JourneyStage.HowManyDaysWorked));
-            case "AN HOUR":
+            case SalaryPeriod.Hour:
                 cookieService.Remove(JourneyStage.HowManyDaysWorked);
                 return RedirectToPage(nameof(JourneyStage.HowManyHoursWorked));
             default:
