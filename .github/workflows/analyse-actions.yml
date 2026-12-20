@@ -53,9 +53,9 @@ jobs:
           echo "Scanning Workflows/Actions:"
           printf '%s\n' "${FILES[@]}"
 
-          mkdir -p .zizmor-scan
-          cp --parents -- "${FILES[@]}" .zizmor-scan/
-          echo "target=./.zizmor-scan" >> "$GITHUB_OUTPUT"
+          mkdir -p .staging
+          cp --parents -- "${FILES[@]}" .staging/
+          echo "target=./.staging" >> "$GITHUB_OUTPUT"
         env:
           TARGET: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
 
