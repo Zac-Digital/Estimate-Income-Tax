@@ -4,29 +4,36 @@ import path from 'node:path';
 import {COMPOSE_FILE, COMPOSE_PROJECT_NAME, INGRESS_PORT} from './playwright.config';
 
 const DOCKER_BINARY_NAME = process.platform === 'win32' ? 'docker.exe' : 'docker';
-const TRUSTED_DOCKER_DIRS = process.platform === 'win32'
-    ? [String.raw`C:\Program Files\Docker\Docker\resources\bin`]
-    : [
-        '/usr/bin',
-        '/usr/local/bin',
-        '/opt/homebrew/bin',
-        '/Applications/Docker.app/Contents/Resources/bin',
-        '/Applications/Rancher Desktop.app/Contents/Resources/resources/darwin/bin',
-    ];
+
+function isExecutableFile(filePath: string): boolean {
+    try {
+        if (!fs.statSync(filePath).isFile()) {
+            return false;
+        }
+        fs.accessSync(filePath, fs.constants.X_OK);
+        return true;
+    } catch {
+        return false;
+    }
+}
 
 function resolveDockerBinary(): string {
-    const pathDirs = (process.env.PATH ?? '')
-        .split(path.delimiter)
-        .filter((dir) => path.isAbsolute(dir));
+    const pathEntries = (process.env.PATH ?? '').split(path.delimiter);
 
-    for (const dir of [...TRUSTED_DOCKER_DIRS, ...pathDirs]) {
+    for (const rawEntry of pathEntries) {
+        const entry = rawEntry.trim();
+        const dir = entry.startsWith('"') && entry.endsWith('"') ? entry.slice(1, -1) : entry;
+        if (!path.isAbsolute(dir)) {
+            continue;
+        }
+
         const candidate = path.join(dir, DOCKER_BINARY_NAME);
-        if (fs.existsSync(candidate)) {
+        if (isExecutableFile(candidate)) {
             return candidate;
         }
     }
 
-    throw new Error('Unable to locate the Docker executable in any absolute directory.');
+    throw new Error('Docker is not available on PATH.');
 }
 
 export default function globalTeardown(): void {
