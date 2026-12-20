@@ -3,6 +3,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    environment:
+      AllowedHosts: "localhost;ingress"
+      ForwardedHeaders__KnownProxies__0: "172.31.250.2"
+    networks:
+      app:
+        ipv4_address: 172.31.250.3
     restart: no
     expose:
       - "8080"
@@ -13,6 +19,16 @@ services:
       - "${INGRESS_PORT:-8443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    networks:
+      app:
+        ipv4_address: 172.31.250.2
     restart: no
     depends_on:
       - estimate-income-tax
+
+networks:
+  app:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.250.0/28
