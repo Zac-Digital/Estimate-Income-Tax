@@ -1,5 +1,6 @@
 ﻿@page "/salary"
 @model IncomeTax.Presentation.Web.Pages.Salary
+@using IncomeTax.Domain.Journey
 @{
     ViewData["Title"] = "Salary";
 }
@@ -25,42 +26,42 @@
             <div class="govuk-radios" data-module="govuk-radios">
                 <div class="govuk-radios__item">
                     <input class="govuk-radios__input" id="period-1" data-testid="period-1" type="radio"
-                           value="a year" asp-for="Period">
+                           value="@SalaryPeriod.Year" asp-for="Period">
                     <label class="govuk-label govuk-radios__label" for="period-1">
                         Yearly
                     </label>
                 </div>
                 <div class="govuk-radios__item">
                     <input class="govuk-radios__input" id="period-2" data-testid="period-2" type="radio"
-                           value="a month" asp-for="Period">
+                           value="@SalaryPeriod.Month" asp-for="Period">
                     <label class="govuk-label govuk-radios__label" for="period-2">
                         Monthly
                     </label>
                 </div>
                 <div class="govuk-radios__item">
                     <input class="govuk-radios__input" id="period-3" data-testid="period-3" type="radio"
-                           value="every 4 weeks" asp-for="Period">
+                           value="@SalaryPeriod.EveryFourWeeks" asp-for="Period">
                     <label class="govuk-label govuk-radios__label" for="period-3">
                         Every 4 weeks
                     </label>
                 </div>
                 <div class="govuk-radios__item">
                     <input class="govuk-radios__input" id="period-4" data-testid="period-4" type="radio"
-                           value="a week" asp-for="Period">
+                           value="@SalaryPeriod.Week" asp-for="Period">
                     <label class="govuk-label govuk-radios__label" for="period-4">
                         Weekly
                     </label>
                 </div>
                 <div class="govuk-radios__item">
                     <input class="govuk-radios__input" id="period-5" data-testid="period-5" type="radio"
-                           value="a day" asp-for="Period">
+                           value="@SalaryPeriod.Day" asp-for="Period">
                     <label class="govuk-label govuk-radios__label" for="period-5">
                         Daily
                     </label>
                 </div>
                 <div class="govuk-radios__item">
                     <input class="govuk-radios__input" id="period-6" data-testid="period-6" type="radio"
-                           value="an hour" asp-for="Period">
+                           value="@SalaryPeriod.Hour" asp-for="Period">
                     <label class="govuk-label govuk-radios__label" for="period-6">
                         Hourly
                     </label>
