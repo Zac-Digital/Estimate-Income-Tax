@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - '.config/dotnet-tools.json'
+      - '.editorconfig'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'IncomeTax.slnx'
@@ -19,6 +20,7 @@ on:
       - 'main'
     paths:
       - '.config/dotnet-tools.json'
+      - '.editorconfig'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'IncomeTax.slnx'
@@ -63,6 +65,7 @@ jobs:
           /k:"zac-digital_estimate-income-tax" \
           /o:"zac-digital" \
           /d:sonar.token="${SONAR_TOKEN}" \
+          /d:sonar.exclusions=**/_bmad/**,**/.agents/** \
           /d:sonar.coverage.exclusions=**/src/IncomeTax.Presentation.Web/Pages/**,**/src/IncomeTax.Presentation.Web.Node/**,**/test/IncomeTax.Presentation.Web.Functional/** \
           /d:sonar.cpd.exclusions=**/playwright.config.ts \
           /d:sonar.cs.vscoveragexml.reportsPaths=coverage.xml

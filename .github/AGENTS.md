@@ -1,23 +1,22 @@
-# CI and Automation Instructions
+<!-- bmad:context -->
+<!-- Verified 2026-12-20 against 8232558. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
 
-Follow these rules when you change workflows, actions, or automation files.
+## CI and Automation Instructions
 
-## Security
+Applies when changing GitHub Actions workflows, local composite actions, Dependabot config, or CI tooling under `.github/`.
 
-- Set empty top-level permissions and give each job only the minimum permissions that it needs.
-- Lock third-party actions to full commit SHAs and lock container images to exact digests.
-- Do not save git credentials on checkout unless a job must push commits.
-- Make sure all workflow files pass static analysis checks.
+## Policy
 
-## Reliable Workflows and Maintenance
+- Declare empty top-level `permissions: { }` on every workflow and grant each job only the minimum permissions it requires.
+- Pin every third-party action to a full 40-character commit SHA and every container image to an exact `@sha256:` digest.
+- Set `persist-credentials: false` on `actions/checkout` unless a job explicitly pushes commits.
+- Ensure all workflow and action files pass `zizmor --persona auditor` static analysis (`.github/zizmor.yml`).
 
-- Set concurrency groups so repeated workflow runs cancel previous jobs.
-- Limit workflow triggers to the paths that affect each check.
-- Use local composite actions for shared setup steps.
-- Group automatic dependency updates for all package managers.
+## Conventions that differ from defaults
 
-## Scope and Documentation
+- Configure `concurrency` groups with `cancel-in-progress: true` so repeated runs supersede stale jobs.
+- Limit workflow triggers with `paths` filters to the files that affect each check.
+- Put shared setup steps in local composite actions under `.github/actions/` rather than duplicating steps across workflows.
+- Group automatic dependency updates in `.github/dependabot.yml` across all package managers.
 
-- Keep workflow changes small, simple, limited to one task, and easy for a human to check.
-- Do not add comments unless they are necessary.
-- Add or update documentation when CI checks or developer workflows change.
+<!-- /bmad:context -->

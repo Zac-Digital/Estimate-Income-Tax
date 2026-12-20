@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - '.editorconfig'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'IncomeTax.slnx'
@@ -17,6 +18,7 @@ on:
     branches:
       - 'main'
     paths:
+      - '.editorconfig'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'IncomeTax.slnx'

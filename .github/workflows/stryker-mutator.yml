@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - '.config/dotnet-tools.json'
+      - '.editorconfig'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'IncomeTax.slnx'
@@ -20,6 +21,7 @@ on:
       - 'main'
     paths:
       - '.config/dotnet-tools.json'
+      - '.editorconfig'
       - 'Directory.Build.props'
       - 'Directory.Packages.props'
       - 'IncomeTax.slnx'
