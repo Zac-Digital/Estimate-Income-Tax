@@ -27,22 +27,19 @@ public sealed class CookieServiceTests
         public void Advance(TimeSpan delta) => _utcNow = _utcNow.Add(delta);
     }
 
-    private static CookieBuilder CreateCookieBuilder(CookieSecurePolicy securePolicy = CookieSecurePolicy.Always) =>
-        new()
-        {
-            Name = CookieName,
-            HttpOnly = true,
-            IsEssential = true,
-            Path = "/",
-            SameSite = SameSiteMode.Lax,
-            SecurePolicy = securePolicy
-        };
-
-    private static CookieServiceOptions CreateOptions() =>
-        new() { IdleTimeout = TimeSpan.FromMinutes(10) };
+    private static CookieServiceOptions CreateOptions(CookieSecurePolicy securePolicy = CookieSecurePolicy.Always)
+    {
+        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
+        options.Cookie.Name = CookieName;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.IsEssential = true;
+        options.Cookie.Path = "/";
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = securePolicy;
+        return options;
+    }
 
     private (CookieService Service, DefaultHttpContext Context) CreateService(
-        CookieBuilder? cookieBuilder = null,
         CookieServiceOptions? options = null,
         string? requestCookieValue = null,
         bool isHttps = true)
@@ -50,15 +47,14 @@ public sealed class CookieServiceTests
         DefaultHttpContext context = new();
         context.Request.Scheme = isHttps ? "https" : "http";
 
-        CookieBuilder resolvedBuilder = cookieBuilder ?? CreateCookieBuilder();
         CookieServiceOptions resolvedOptions = options ?? CreateOptions();
         if (requestCookieValue is not null)
         {
-            context.Request.Headers.Cookie = $"{resolvedBuilder.Name}={requestCookieValue}";
+            context.Request.Headers.Cookie = $"{resolvedOptions.Cookie.Name}={requestCookieValue}";
         }
 
         HttpContextAccessor accessor = new() { HttpContext = context };
-        CookieService service = new(accessor, _provider, _time, resolvedBuilder, Options.Create(resolvedOptions));
+        CookieService service = new(accessor, _provider, _time, Options.Create(resolvedOptions));
         return (service, context);
     }
 
@@ -85,13 +81,13 @@ public sealed class CookieServiceTests
     [InlineData("   ")]
     public void Constructor_When_CookieName_Is_Missing_Or_Whitespace_Throws(string? cookieName)
     {
-        CookieBuilder cookieBuilder = new();
+        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
         if (cookieName is not null)
         {
-            cookieBuilder.Name = cookieName;
+            options.Cookie.Name = cookieName;
         }
 
-        Assert.ThrowsAny<ArgumentException>(() => CreateService(cookieBuilder: cookieBuilder));
+        Assert.ThrowsAny<ArgumentException>(() => CreateService(options));
     }
 
     [Theory]
@@ -99,20 +95,16 @@ public sealed class CookieServiceTests
     [InlineData(-1)]
     public void Constructor_When_IdleTimeout_Is_Not_Positive_Throws(int seconds)
     {
-        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromSeconds(seconds) };
+        CookieServiceOptions options = CreateOptions();
+        options.IdleTimeout = TimeSpan.FromSeconds(seconds);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => CreateService(options: options));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CreateService(options));
     }
 
     [Fact]
     public void Operations_When_No_Active_HttpContext_Throw_InvalidOperationException()
     {
-        CookieService service = new(
-            new HttpContextAccessor(),
-            _provider,
-            _time,
-            CreateCookieBuilder(),
-            Options.Create(CreateOptions()));
+        CookieService service = new(new HttpContextAccessor(), _provider, _time, Options.Create(CreateOptions()));
 
         InvalidOperationException getException = Assert.Throws<InvalidOperationException>(() => service.Get(JourneyStage.Salary));
         InvalidOperationException updateException = Assert.Throws<InvalidOperationException>(() => service.Update(JourneyStage.Salary, "£32,768 a year"));
@@ -163,9 +155,7 @@ public sealed class CookieServiceTests
     public void Update_Applies_Configured_CookieSecurePolicy(
         CookieSecurePolicy policy, bool isHttps, bool expectedSecure)
     {
-        (CookieService service, DefaultHttpContext context) = CreateService(
-            cookieBuilder: CreateCookieBuilder(policy),
-            isHttps: isHttps);
+        (CookieService service, DefaultHttpContext context) = CreateService(CreateOptions(policy), isHttps: isHttps);
         service.Update(JourneyStage.Salary, "£32,768 a year");
 
         string setCookie = Assert.Single(context.Response.Headers.SetCookie)!;

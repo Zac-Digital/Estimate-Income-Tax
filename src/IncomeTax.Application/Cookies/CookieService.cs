@@ -19,9 +19,8 @@ public sealed class CookieService
     private readonly IHttpContextAccessor _accessor;
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
-    private readonly TimeSpan _idleTimeout;
+    private readonly CookieServiceOptions _options;
     private readonly string _cookieName;
-    private readonly CookieBuilder _cookieBuilder;
 
     private Dictionary<string, string>? _state;
     private bool _cookieWritten;
@@ -30,18 +29,17 @@ public sealed class CookieService
         IHttpContextAccessor accessor,
         IDataProtectionProvider dataProtectionProvider,
         TimeProvider timeProvider,
-        CookieBuilder cookieBuilder,
         IOptions<CookieServiceOptions> options)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(cookieBuilder.Name);
-        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(options.Value.IdleTimeout, TimeSpan.Zero);
+        CookieServiceOptions resolvedOptions = options.Value;
+        ArgumentException.ThrowIfNullOrWhiteSpace(resolvedOptions.Cookie.Name);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(resolvedOptions.IdleTimeout, TimeSpan.Zero);
 
         _accessor = accessor;
         _protector = dataProtectionProvider.CreateProtector(ProtectorPurpose);
         _timeProvider = timeProvider;
-        _idleTimeout = options.Value.IdleTimeout;
-        _cookieName = cookieBuilder.Name;
-        _cookieBuilder = cookieBuilder;
+        _options = resolvedOptions;
+        _cookieName = resolvedOptions.Cookie.Name;
     }
 
     public void Update(JourneyStage stage, string value)
@@ -131,7 +129,7 @@ public sealed class CookieService
 
     private void WriteCookie(HttpContext context, Dictionary<string, string> state)
     {
-        DateTimeOffset expiresAtUtc = _timeProvider.GetUtcNow().Add(_idleTimeout);
+        DateTimeOffset expiresAtUtc = _timeProvider.GetUtcNow().Add(_options.IdleTimeout);
         string protectedValue = _protector.Protect(JsonSerializer.Serialize(new JourneyCookiePayload(expiresAtUtc, state)));
 
         // Response.Cookies.Append does not deduplicate, so strip any earlier header for this cookie from the same request.
@@ -141,12 +139,12 @@ public sealed class CookieService
             .ToArray();
         context.Response.Headers.SetCookie = new StringValues(otherCookies);
 
-        context.Response.Cookies.Append(_cookieName, protectedValue, _cookieBuilder.Build(context));
+        context.Response.Cookies.Append(_cookieName, protectedValue, _options.Cookie.Build(context));
         _cookieWritten = true;
     }
 
     private void DeleteCookie(HttpContext context) =>
-        context.Response.Cookies.Delete(_cookieName, _cookieBuilder.Build(context));
+        context.Response.Cookies.Delete(_cookieName, _options.Cookie.Build(context));
 
     private sealed record JourneyCookiePayload(DateTimeOffset ExpiresAtUtc, Dictionary<string, string> Values);
 }

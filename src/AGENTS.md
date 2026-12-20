@@ -4,7 +4,7 @@ Follow these rules when you change application source code or frontend build fil
 
 ## Layer Boundaries
 
-- **Domain**: Keep shared models, enums, and constants in this layer. Do not add references to other layers or external frameworks.
+- **Domain**: Keep shared models, enums, and constants in this layer. Do not add references to other layers.
 - **Application**: Keep business logic, journey rules, and cookie services in this layer. Depend only on the domain layer and the minimum platform types that are necessary.
 - **Presentation**: Keep Razor Pages, user interface templates, and page filters in this layer. Put business logic and journey checks in the application layer.
 - **Frontend build**: Keep stylesheet sources and asset build scripts in this project. Build the static assets again after a style or frontend package change. Do not change built static assets manually.
