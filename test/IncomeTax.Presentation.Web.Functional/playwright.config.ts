@@ -2,10 +2,13 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import {defineConfig, devices} from '@playwright/test';
 
+// Hash the checkout path so parallel clones/worktrees get a distinct Compose project name and host port (18000-47999).
+// Playwright loads this file synchronously before webServer starts and again in each worker, so the values must be deterministic.
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const CHECKOUT_HASH = crypto.createHash('sha256').update(REPO_ROOT).digest();
 const DEFAULT_INGRESS_PORT = 18000 + (CHECKOUT_HASH.readUInt16BE(0) % 30000);
 
+// Exported so global-teardown.ts tears down the exact same Compose stack; env vars allow explicit overrides.
 export const INGRESS_PORT = process.env.INGRESS_PORT ?? String(DEFAULT_INGRESS_PORT);
 export const COMPOSE_PROJECT_NAME =
     process.env.COMPOSE_PROJECT_NAME ?? `estimate-income-tax-${CHECKOUT_HASH.subarray(0, 4).toString('hex')}`;
@@ -45,6 +48,7 @@ export default defineConfig({
             timeout: 10_000,
         },
         ignoreHTTPSErrors: true,
+        // Always build and test this checkout's own stack rather than reusing a container from another branch.
         reuseExistingServer: false,
         stdout: 'pipe',
         stderr: 'pipe',
