@@ -28,7 +28,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf .zizmor-scan
 
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             echo "target=.github/" >> "$GITHUB_OUTPUT"
@@ -44,8 +43,8 @@ jobs:
           fi
 
           for file in "${FILES[@]}"; do
-            if [[ "$file" == .github/zizmor.yml || "$file" == .github/zizmor.yaml ]]; then
-              echo "Zizmor config changed - scanning .github/"
+            if [[ "$file" == .github/zizmor.y*ml ]]; then
+              echo "Zizmor Config Changed - Running Full Scan"
               echo "target=.github/" >> "$GITHUB_OUTPUT"
               exit 0
             fi
