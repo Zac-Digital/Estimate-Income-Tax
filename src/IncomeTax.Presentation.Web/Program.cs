@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Threading.RateLimiting;
 using IncomeTax.Application.Journey;
 using IncomeTax.Application.Session;
 using IncomeTax.Presentation.Web.Filters;
@@ -25,6 +27,50 @@ public static class Program
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.Cookie.SecurePolicy = cookieSecurePolicy;
+        });
+
+        long sessionCacheSizeLimit = builder.Configuration.GetValue<long?>("SessionCache:SizeLimitBytes") ?? 2 * 1024 * 1024;
+        double sessionCacheCompaction = builder.Configuration.GetValue<double?>("SessionCache:CompactionPercentage") ?? 0.25;
+
+        builder.Services.AddDistributedMemoryCache(options =>
+        {
+            options.SizeLimit = sessionCacheSizeLimit;
+            options.CompactionPercentage = sessionCacheCompaction;
+        });
+
+        int postPermitLimit = builder.Configuration.GetValue<int?>("RateLimiting:PostPermitLimit") ?? 60;
+        int postWindowSeconds = builder.Configuration.GetValue<int?>("RateLimiting:PostWindowSeconds") ?? 60;
+
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = (context, _) =>
+            {
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
+                {
+                    context.HttpContext.Response.Headers.RetryAfter =
+                        Math.Ceiling(retryAfter.TotalSeconds).ToString(CultureInfo.InvariantCulture);
+                }
+
+                return ValueTask.CompletedTask;
+            };
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+            {
+                if (!HttpMethods.IsPost(httpContext.Request.Method))
+                {
+                    return RateLimitPartition.GetNoLimiter("read");
+                }
+
+                string clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                return RateLimitPartition.GetSlidingWindowLimiter(clientIp, _ => new SlidingWindowRateLimiterOptions
+                {
+                    PermitLimit = postPermitLimit,
+                    Window = TimeSpan.FromSeconds(postWindowSeconds),
+                    SegmentsPerWindow = 6,
+                    QueueLimit = 0,
+                    AutoReplenishment = true
+                });
+            });
         });
 
         builder.Services.AddHttpContextAccessor();
@@ -66,6 +112,7 @@ public static class Program
 
         app.UseRequestLocalization(localisationOptions);
         app.UseRouting();
+        app.UseRateLimiter();
         app.UseSession();
         app.MapStaticAssets();
         app.MapRazorPages().WithStaticAssets();

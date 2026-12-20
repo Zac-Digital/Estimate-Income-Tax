@@ -3,6 +3,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    environment:
+      RateLimiting__PostPermitLimit: "500"
     restart: no
     expose:
       - "8080"
