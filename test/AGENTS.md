@@ -1,27 +1,23 @@
-# Test Instructions
+<!-- bmad:context -->
+<!-- Verified 2026-12-20 against 8232558. Managed by bmad-project-context; edits inside this block are replaced on refresh. Keep anything you want preserved outside the markers. -->
 
-Follow these rules when you add or change tests.
+## Test Instructions
 
-## Unit Tests
+Applies when adding or changing unit, functional, or accessibility tests under `test/`.
 
-- Write unit tests for what the code must do, not for how the code does it.
-- Test application and domain logic separately.
-- Use test doubles for HTTP and time types.
-- Name test methods clearly to show the tested method, the condition, and the correct result.
-- Use parameterised tests for input sets and single-case tests for separate cases.
-- Check exact results and limit cases so tests detect faults during mutation tests.
+## Policy
 
-## Functional and Accessibility Tests
+- Update tests whenever behaviour, validation rules, or user journeys change.
+- Run functional tests against the container application stack (`test/IncomeTax.Presentation.Web.Functional/`), never against a bare mock server.
+- Include automatic WCAG checks (`@axe-core/playwright`) for every visible page using the `wcag22aa` tag set defined in `accessibility.spec.ts`.
 
-- Test full user journeys on desktop, mobile, and tablet devices.
-- Include automatic WCAG checks for every page that users see.
-- Find page elements with accessible labels or specific test attributes. Do not depend on CSS or layout selectors that break easily.
-- Run functional tests on the container application stack.
-- Group multi-step journeys into clear test steps.
+## Conventions that differ from defaults
 
-## Scope and Maintenance
+- Unit tests (`test/IncomeTax.Application.Unit/`): test observable behaviour rather than implementation details, keeping Domain and Application tests separate.
+- Use in-memory `DefaultHttpContext`, `EphemeralDataProtectionProvider`, and hand-written `TimeProvider` fakes rather than live runtime state or third-party mocking libraries.
+- Name unit test methods clearly to show tested method, condition, and expected result.
+- Use parameterised tests (`[Theory]`) for input sets and `[Fact]` for single cases, with exact and boundary assertions strong enough to kill Stryker mutations.
+- Functional tests (`test/IncomeTax.Presentation.Web.Functional/`): cover full user journeys across desktop, mobile, and tablet device projects, grouping multi-step journeys into clear `test.step` blocks.
+- Locate elements with accessible labels or dedicated test attributes; never depend on brittle CSS or layout selectors.
 
-- Keep test changes small, simple, limited to one task, and easy for a human to check.
-- Do not add comments unless they are necessary.
-- Update tests when behaviour, validation rules, or user journeys change.
-- Add or update documentation when test structure or test workflows change.
+<!-- /bmad:context -->
