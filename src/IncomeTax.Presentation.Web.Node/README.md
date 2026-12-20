@@ -1,20 +1,15 @@
-﻿# Estimate Income Tax - Node
+﻿# Frontend Asset Build
 
-This project contains the GOV.UK frontend library as well as a bundle, minify and copy build system.
+This project builds the stylesheets and copies the GOV.UK Frontend scripts and static assets into the web project.
 
-It must be run each time the GOV.UK frontend library is updated, or if any SCSS is added, modified or otherwise changed.
+Run this build before you run the web project natively, and again when you change stylesheets or frontend packages.
 
-## Instructions
+## Prerequisites
 
-In a terminal..
+- Install Node.js.
 
-### Prerequisites
+## Build Assets
 
-1. Node.js "Krypton" LTS or Later
-
-### Running
-
-1. Execute `npm i`
-2. Execute `npm run build`
-
-The program will then take the JS, CSS, and other assets of the GOV.UK frontend, bundle and minify them, and copy the result to the `wwwroot` folder located in the `IncomeTax.Presentation.Web` .NET project.
+1. Open a terminal in this directory.
+2. Run `npm ci` to install the frontend packages.
+3. Run `npm run build` to compile the stylesheets and copy the static assets into the web project.

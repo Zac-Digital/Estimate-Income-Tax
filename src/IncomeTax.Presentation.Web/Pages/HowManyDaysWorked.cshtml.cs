@@ -1,24 +1,24 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using IncomeTax.Application.Session;
+using System.Globalization;
+using IncomeTax.Application.Cookies;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IncomeTax.Presentation.Web.Pages;
 
-public sealed class HowManyDaysWorked(SessionService sessionService) : PageModel
+public sealed class HowManyDaysWorked(CookieService cookieService) : PageModel
 {
     [BindProperty]
     [Required]
     [Range(1, 7)]
     public int? DaysWorked { get; set; }
 
-    public IActionResult OnGet()
+    public void OnGet()
     {
-        string? daysWorked = sessionService.Get(JourneyStage.HowManyDaysWorked);
-        if (daysWorked is not null) DaysWorked = int.Parse(daysWorked);
-        
-        return Page();
+        string? daysWorked = cookieService.Get(JourneyStage.HowManyDaysWorked);
+        if (int.TryParse(daysWorked, CultureInfo.InvariantCulture, out int parsedDaysWorked))
+            DaysWorked = parsedDaysWorked;
     }
 
     public IActionResult OnPost()
@@ -28,7 +28,7 @@ public sealed class HowManyDaysWorked(SessionService sessionService) : PageModel
             return Page();
         }
         
-        sessionService.Update(JourneyStage.HowManyDaysWorked, $"{DaysWorked}");
+        cookieService.Update(JourneyStage.HowManyDaysWorked, $"{DaysWorked}");
 
         return RedirectToPage(nameof(StatePension));
     }

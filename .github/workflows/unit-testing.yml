@@ -4,19 +4,27 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'IncomeTax.slnx'
       - 'src/**'
       - '!src/IncomeTax.Presentation.Web.Node/**'
       - 'test/**'
       - '!test/IncomeTax.Presentation.Web.Functional/**'
+      - '.github/actions/setup-dotnet/**'
       - '.github/workflows/unit-testing.yml'
   push:
     branches:
       - 'main'
     paths:
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'IncomeTax.slnx'
       - 'src/**'
       - '!src/IncomeTax.Presentation.Web.Node/**'
       - 'test/**'
       - '!test/IncomeTax.Presentation.Web.Functional/**'
+      - '.github/actions/setup-dotnet/**'
       - '.github/workflows/unit-testing.yml'
 
 concurrency:
@@ -29,27 +37,26 @@ jobs:
   build-and-test:
     name: Build & Test Solution
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     permissions:
-      contents: read # Needed for Dorny Test Reporter
-      actions: read  # Needed for Dorny Test Reporter
-      checks: write  # Needed for Dorny Test Reporter
+      contents: read
+      checks: write # Required by dorny/test-reporter to publish the test report check run
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref }}
           persist-credentials: false
 
       - name: Setup .NET
-        uses: ./.github/actions/setup-dotnet
+        uses: $/.github/actions/setup-dotnet
 
       - name: .NET Test
         shell: bash
         run: dotnet test --configuration Release --logger "trx;LogFileName=results.trx"
 
       - name: Upload Report
-        if: ${{ !cancelled() }}
-        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a
+        if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork) }}
+        uses: dorny/test-reporter@d1b5dff021aa968b288b02285a8bf47471c5928a # v3.2.0
         with:
           name: 'Test Report'
           path: '**.trx'

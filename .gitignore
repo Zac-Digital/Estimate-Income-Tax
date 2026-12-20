@@ -1,4 +1,4 @@
-.vscode/
+.vscode/*
 .idea/
 .DS_Store
 !.vscode/settings.json
@@ -221,3 +221,6 @@ FodyWeavers.xsd
 *.msm
 *.msp
 *.sln.iml
+wwwroot/
+StrykerOutput/
+.sonarqube/
