@@ -16,6 +16,7 @@ public sealed class SessionService
     private readonly IDataProtector _protector;
     private readonly TimeProvider _timeProvider;
     private readonly JourneySessionOptions _options;
+    private readonly CookieBuilder _cookieBuilder;
 
     private Dictionary<string, string>? _state;
     private bool _cookieWritten;
@@ -34,6 +35,15 @@ public sealed class SessionService
         _protector = dataProtectionProvider.CreateProtector(ProtectorPurpose);
         _timeProvider = timeProvider;
         _options = resolvedOptions;
+        _cookieBuilder = new CookieBuilder
+        {
+            Name = resolvedOptions.CookieName,
+            HttpOnly = true,
+            IsEssential = true,
+            Path = "/",
+            SameSite = SameSiteMode.Lax,
+            SecurePolicy = resolvedOptions.SecurePolicy
+        };
     }
 
     public void Update(JourneyStage stage, string value)
@@ -124,13 +134,13 @@ public sealed class SessionService
         string protectedValue = _protector.Protect(json);
 
         RemovePendingCookieHeader(context.Response);
-        context.Response.Cookies.Append(_options.CookieName, protectedValue, BuildCookieOptions(context));
+        context.Response.Cookies.Append(_options.CookieName, protectedValue, _cookieBuilder.Build(context));
         _cookieWritten = true;
     }
 
     private void DeleteCookie(HttpContext context)
     {
-        context.Response.Cookies.Delete(_options.CookieName, BuildCookieOptions(context));
+        context.Response.Cookies.Delete(_options.CookieName, _cookieBuilder.Build(context));
         _cookieWritten = false;
     }
 
@@ -148,25 +158,6 @@ public sealed class SessionService
             .ToArray();
 
         response.Headers.SetCookie = new StringValues(preserved);
-    }
-
-    private CookieOptions BuildCookieOptions(HttpContext context)
-    {
-        bool isSecure = _options.SecurePolicy switch
-        {
-            CookieSecurePolicy.Always => true,
-            CookieSecurePolicy.None => false,
-            _ => context.Request.IsHttps
-        };
-
-        return new CookieOptions
-        {
-            HttpOnly = true,
-            IsEssential = true,
-            Path = "/",
-            SameSite = SameSiteMode.Lax,
-            Secure = isSecure
-        };
     }
 
     private sealed record JourneyCookiePayload(DateTimeOffset ExpiresAtUtc, Dictionary<string, string> Values);
