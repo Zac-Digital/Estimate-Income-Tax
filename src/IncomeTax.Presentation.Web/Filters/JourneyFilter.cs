@@ -18,7 +18,12 @@ public sealed class JourneyFilter(
     public void OnPageHandlerExecuting(PageHandlerExecutingContext context)
     {
         string method = context.HttpContext.Request.Method;
-        if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsPost(method)) return;
+        if (!HttpMethods.IsGet(method) && !HttpMethods.IsHead(method) && !HttpMethods.IsPost(method))
+        {
+            context.HttpContext.Response.Headers.Allow = "GET, HEAD, POST";
+            context.Result = new StatusCodeResult(StatusCodes.Status405MethodNotAllowed);
+            return;
+        }
 
         string currentPage = context.ActionDescriptor.ViewEnginePath.TrimStart('/');
         if (onGetJourneyValidator.IsValid(currentPage, out string? redirectPage)) return;
