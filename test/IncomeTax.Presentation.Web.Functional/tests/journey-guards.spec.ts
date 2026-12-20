@@ -6,5 +6,11 @@ test.describe('Journey Guards', () => {
             const response = await request.head(path, { maxRedirects: 0 });
             expect(response.status()).toBe(302);
         });
+
+        test(`OPTIONS request to ${path} returns 405 Method Not Allowed`, async ({request}) => {
+            const response = await request.fetch(path, { method: 'OPTIONS', maxRedirects: 0 });
+            expect(response.status()).toBe(405);
+            expect(response.headers()['allow']).toBe('GET, HEAD, POST');
+        });
     }
 });
