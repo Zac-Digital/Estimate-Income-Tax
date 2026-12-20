@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text.Json;
 using IncomeTax.Domain.Cookies;
@@ -100,8 +101,7 @@ public sealed class CookieService
             return _state;
         }
 
-        JourneyCookiePayload? payload = TryReadPayload(rawCookie);
-        if (payload is null || payload.ExpiresAtUtc <= _timeProvider.GetUtcNow())
+        if (!TryReadPayload(rawCookie, out JourneyCookiePayload? payload) || payload.ExpiresAtUtc <= _timeProvider.GetUtcNow())
         {
             // Clear tampered, malformed, or idle-expired cookies from the browser immediately.
             DeleteCookie(context);
@@ -113,17 +113,18 @@ public sealed class CookieService
         return _state;
     }
 
-    private JourneyCookiePayload? TryReadPayload(string rawCookie)
+    private bool TryReadPayload(string rawCookie, [NotNullWhen(true)] out JourneyCookiePayload? payload)
     {
         try
         {
             string json = _protector.Unprotect(rawCookie);
-            JourneyCookiePayload? payload = JsonSerializer.Deserialize<JourneyCookiePayload>(json);
-            return payload?.Values is null ? null : payload;
+            payload = JsonSerializer.Deserialize<JourneyCookiePayload>(json);
+            return payload?.Values is not null;
         }
         catch (Exception ex) when (ex is CryptographicException or JsonException)
         {
-            return null;
+            payload = null;
+            return false;
         }
     }
 
