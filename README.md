@@ -63,7 +63,7 @@ Run the .NET test command from the repository root.
 
 ### Functional Tests
 
-Functional tests need Node.js and Docker. Playwright starts the container stack automatically if the stack is not active.
+Functional tests need Node.js and Docker. Playwright starts and stops an isolated container stack automatically for each checkout.
 
 1. Open the directory for the functional test project.
 2. Install the Node.js packages and the Playwright browsers.

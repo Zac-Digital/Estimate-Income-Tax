@@ -1,8 +1,20 @@
+import crypto from 'node:crypto';
 import path from 'node:path';
 import {defineConfig, devices} from '@playwright/test';
 
-const BASE_URL = 'https://localhost:8443';
-const COMPOSE_FILE = path.resolve(__dirname, '../../compose.yaml');
+// Hash the checkout path so parallel clones/worktrees get a distinct Compose project name and host port (18000-47999).
+// Playwright loads this file synchronously before webServer starts and again in each worker, so the values must be deterministic.
+const REPO_ROOT = path.resolve(__dirname, '../..');
+const CHECKOUT_HASH = crypto.createHash('sha256').update(REPO_ROOT).digest();
+const DEFAULT_INGRESS_PORT = 18000 + (CHECKOUT_HASH.readUInt16BE(0) % 30000);
+
+// Exported so global-teardown.ts tears down the exact same Compose stack; env vars allow explicit overrides.
+export const INGRESS_PORT = process.env.INGRESS_PORT ?? String(DEFAULT_INGRESS_PORT);
+export const COMPOSE_PROJECT_NAME =
+    process.env.COMPOSE_PROJECT_NAME ?? `estimate-income-tax-${CHECKOUT_HASH.subarray(0, 4).toString('hex')}`;
+export const COMPOSE_FILE = path.resolve(REPO_ROOT, 'compose.yaml');
+
+const BASE_URL = `https://localhost:${INGRESS_PORT}`;
 
 export default defineConfig({
     testDir: './tests',
@@ -10,6 +22,7 @@ export default defineConfig({
     workers: '100%',
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 1 : 0,
+    globalTeardown: './global-teardown.ts',
     reporter: [
         ['html', { open: 'never' }],
         ['list'],
@@ -26,9 +39,17 @@ export default defineConfig({
     },
 
     webServer: {
-        command: `docker compose -f "${COMPOSE_FILE}" up --build`,
+        command: `docker compose -p "${COMPOSE_PROJECT_NAME}" -f "${COMPOSE_FILE}" up --build`,
+        env: {
+            INGRESS_PORT,
+        },
+        gracefulShutdown: {
+            signal: 'SIGTERM',
+            timeout: 10_000,
+        },
         ignoreHTTPSErrors: true,
-        reuseExistingServer: !process.env.CI,
+        // Always build and test this checkout's own stack rather than reusing a container from another branch.
+        reuseExistingServer: false,
         stdout: 'pipe',
         stderr: 'pipe',
         timeout: 180_000,
