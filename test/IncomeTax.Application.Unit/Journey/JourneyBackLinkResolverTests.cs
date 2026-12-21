@@ -237,6 +237,8 @@ public sealed class JourneyBackLinkResolverTests
             _resolver.Resolve((JourneyStage)999, returnToCheckAnswers));
 
         Assert.Equal("currentStage", exception.ParamName);
+        Assert.Equal((JourneyStage)999, exception.ActualValue);
+        Assert.Contains("Unknown journey stage.", exception.Message);
     }
 
     private void SeedCompleteYearlyJourney()

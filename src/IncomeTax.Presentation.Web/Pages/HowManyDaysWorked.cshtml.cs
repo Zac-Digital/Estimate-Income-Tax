@@ -2,7 +2,7 @@
 using IncomeTax.Application.Cookies;
 using IncomeTax.Application.Journey;
 using IncomeTax.Domain.Journey;
-using IncomeTax.Presentation.Web.Models;
+using IncomeTax.Presentation.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
