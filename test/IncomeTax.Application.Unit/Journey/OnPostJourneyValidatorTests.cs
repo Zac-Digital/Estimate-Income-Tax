@@ -70,23 +70,29 @@ public sealed class OnPostJourneyValidatorTests
         Assert.True(_onPostJourneyValidator.ShouldNavigateToCheckAnswers(JourneyStage.Salary));
     }
 
-    public static TheoryData<JourneyState> IncompleteSalaryStates => new()
+    public static TheoryData<decimal?, SalaryPeriod?, decimal?, decimal?, bool?> IncompleteSalaryStates => new()
     {
-        JourneyState.Empty,
-        new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year),
-        new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 5m),
-        new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, OverStatePensionAge: false),
-        new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, HoursWorked: 40m, OverStatePensionAge: false),
-        new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, HoursWorked: 40m),
-        new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, OverStatePensionAge: false),
-        new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, DaysWorked: 5m, OverStatePensionAge: false),
-        new JourneyState(OverStatePensionAge: false)
+        { null, null, null, null, null },
+        { 32768m, SalaryPeriod.Year, null, null, null },
+        { 100.10m, SalaryPeriod.Day, 5m, null, null },
+        { 100.10m, SalaryPeriod.Day, null, null, false },
+        { 100.10m, SalaryPeriod.Day, null, 40m, false },
+        { 20.20m, SalaryPeriod.Hour, null, 40m, null },
+        { 20.20m, SalaryPeriod.Hour, null, null, false },
+        { 20.20m, SalaryPeriod.Hour, 5m, null, false },
+        { null, null, null, null, false }
     };
 
     [Theory]
     [MemberData(nameof(IncompleteSalaryStates))]
-    public void ShouldNavigateToCheckAnswers_When_Stage_Salary_And_Journey_Incomplete_Returns_False(JourneyState state)
+    public void ShouldNavigateToCheckAnswers_When_Stage_Salary_And_Journey_Incomplete_Returns_False(
+        decimal? salaryAmount,
+        SalaryPeriod? salaryPeriod,
+        decimal? daysWorked,
+        decimal? hoursWorked,
+        bool? overStatePensionAge)
     {
+        JourneyState state = new(salaryAmount, salaryPeriod, daysWorked, hoursWorked, overStatePensionAge);
         if (!state.IsEmpty)
         {
             _cookieService.SaveState(state);
@@ -107,22 +113,27 @@ public sealed class OnPostJourneyValidatorTests
         Assert.True(_onPostJourneyValidator.ShouldNavigateToCheckAnswers(JourneyStage.HowManyHoursWorked));
     }
 
-    public static TheoryData<JourneyStage, JourneyState> IncompleteOptionalCases => new()
+    public static TheoryData<JourneyStage, decimal?, SalaryPeriod?, decimal?, decimal?, bool?> IncompleteOptionalCases => new()
     {
-        { JourneyStage.HowManyDaysWorked, new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 5m) },
-        { JourneyStage.HowManyDaysWorked, new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, OverStatePensionAge: false) },
-        { JourneyStage.HowManyDaysWorked, new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, HoursWorked: 40m, OverStatePensionAge: false) },
-        { JourneyStage.HowManyHoursWorked, new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, HoursWorked: 40m) },
-        { JourneyStage.HowManyHoursWorked, new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, OverStatePensionAge: false) },
-        { JourneyStage.HowManyHoursWorked, new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 5m, OverStatePensionAge: false) }
+        { JourneyStage.HowManyDaysWorked, 100.10m, SalaryPeriod.Day, 5m, null, null },
+        { JourneyStage.HowManyDaysWorked, 100.10m, SalaryPeriod.Day, null, null, false },
+        { JourneyStage.HowManyDaysWorked, 20.20m, SalaryPeriod.Hour, null, 40m, false },
+        { JourneyStage.HowManyHoursWorked, 20.20m, SalaryPeriod.Hour, null, 40m, null },
+        { JourneyStage.HowManyHoursWorked, 20.20m, SalaryPeriod.Hour, null, null, false },
+        { JourneyStage.HowManyHoursWorked, 100.10m, SalaryPeriod.Day, 5m, null, false }
     };
 
     [Theory]
     [MemberData(nameof(IncompleteOptionalCases))]
     public void ShouldNavigateToCheckAnswers_When_Stage_Optional_And_Journey_Incomplete_Or_Mismatched_Returns_False(
-        JourneyStage stage, JourneyState state)
+        JourneyStage stage,
+        decimal? salaryAmount,
+        SalaryPeriod? salaryPeriod,
+        decimal? daysWorked,
+        decimal? hoursWorked,
+        bool? overStatePensionAge)
     {
-        _cookieService.SaveState(state);
+        _cookieService.SaveState(new JourneyState(salaryAmount, salaryPeriod, daysWorked, hoursWorked, overStatePensionAge));
 
         bool shouldNavigate = _onPostJourneyValidator.ShouldNavigateToCheckAnswers(stage);
 

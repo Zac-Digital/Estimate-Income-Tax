@@ -37,12 +37,10 @@ public sealed class CheckAnswers(CookieService cookieService) : PageModel
         GrossIncome = FormatGrossIncome(state.SalaryAmount, state.SalaryPeriod);
         DaysWorkedPerWeek = state.DaysWorked?.ToString("0.##", CultureInfo.InvariantCulture);
         HoursWorkedPerWeek = state.HoursWorked?.ToString("0.##", CultureInfo.InvariantCulture);
-        OverStatePensionAge = state.OverStatePensionAge switch
+        if (state.OverStatePensionAge is bool overStatePensionAge)
         {
-            true => "Yes",
-            false => "No",
-            null => null
-        };
+            OverStatePensionAge = overStatePensionAge ? "Yes" : "No";
+        }
 
         return Page();
     }

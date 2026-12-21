@@ -147,26 +147,31 @@ public sealed class OnGetJourneyValidatorTests
         Assert.Null(redirectStage);
     }
 
-    public static TheoryData<JourneyState, JourneyStage> InvalidStatePensionCases => new()
+    public static TheoryData<decimal?, SalaryPeriod?, decimal?, decimal?, JourneyStage> InvalidStatePensionCases => new()
     {
-        { JourneyState.Empty, JourneyStage.Salary },
-        { new JourneyState(SalaryAmount: 0m, SalaryPeriod: SalaryPeriod.Year), JourneyStage.Salary },
-        { new JourneyState(SalaryAmount: 100m, SalaryPeriod: null), JourneyStage.Salary },
-        { new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day), JourneyStage.HowManyDaysWorked },
-        { new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 0m), JourneyStage.HowManyDaysWorked },
-        { new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour), JourneyStage.HowManyHoursWorked },
-        { new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, HoursWorked: 0m), JourneyStage.HowManyHoursWorked },
-        { new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year, DaysWorked: 5m), JourneyStage.Salary },
-        { new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year, HoursWorked: 40m), JourneyStage.Salary },
-        { new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 5m, HoursWorked: 40m), JourneyStage.Salary },
-        { new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, DaysWorked: 5m, HoursWorked: 40m), JourneyStage.Salary }
+        { null, null, null, null, JourneyStage.Salary },
+        { 0m, SalaryPeriod.Year, null, null, JourneyStage.Salary },
+        { 100m, null, null, null, JourneyStage.Salary },
+        { 100.10m, SalaryPeriod.Day, null, null, JourneyStage.HowManyDaysWorked },
+        { 100.10m, SalaryPeriod.Day, 0m, null, JourneyStage.HowManyDaysWorked },
+        { 20.20m, SalaryPeriod.Hour, null, null, JourneyStage.HowManyHoursWorked },
+        { 20.20m, SalaryPeriod.Hour, null, 0m, JourneyStage.HowManyHoursWorked },
+        { 32768m, SalaryPeriod.Year, 5m, null, JourneyStage.Salary },
+        { 32768m, SalaryPeriod.Year, null, 40m, JourneyStage.Salary },
+        { 100.10m, SalaryPeriod.Day, 5m, 40m, JourneyStage.Salary },
+        { 20.20m, SalaryPeriod.Hour, 5m, 40m, JourneyStage.Salary }
     };
 
     [Theory]
     [MemberData(nameof(InvalidStatePensionCases))]
     public void IsValid_When_Stage_StatePension_IsNotValid_Returns_False_With_Redirect(
-        JourneyState state, JourneyStage expectedRedirect)
+        decimal? salaryAmount,
+        SalaryPeriod? salaryPeriod,
+        decimal? daysWorked,
+        decimal? hoursWorked,
+        JourneyStage expectedRedirect)
     {
+        JourneyState state = new(salaryAmount, salaryPeriod, daysWorked, hoursWorked);
         if (!state.IsEmpty)
         {
             _cookieService.SaveState(state);
@@ -215,24 +220,30 @@ public sealed class OnGetJourneyValidatorTests
         Assert.Null(redirectStage);
     }
 
-    public static TheoryData<JourneyState, JourneyStage> InvalidCheckAnswersCases => new()
+    public static TheoryData<decimal?, SalaryPeriod?, decimal?, decimal?, bool?, JourneyStage> InvalidCheckAnswersCases => new()
     {
-        { JourneyState.Empty, JourneyStage.Salary },
-        { new JourneyState(OverStatePensionAge: false), JourneyStage.Salary },
-        { new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year), JourneyStage.StatePension },
-        { new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, OverStatePensionAge: false), JourneyStage.HowManyDaysWorked },
-        { new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, OverStatePensionAge: false), JourneyStage.HowManyHoursWorked },
-        { new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year, DaysWorked: 5m, OverStatePensionAge: false), JourneyStage.Salary },
-        { new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year, HoursWorked: 40m, OverStatePensionAge: false), JourneyStage.Salary },
-        { new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 5m, HoursWorked: 40m, OverStatePensionAge: false), JourneyStage.Salary },
-        { new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, DaysWorked: 5m, HoursWorked: 40m, OverStatePensionAge: false), JourneyStage.Salary }
+        { null, null, null, null, null, JourneyStage.Salary },
+        { null, null, null, null, false, JourneyStage.Salary },
+        { 32768m, SalaryPeriod.Year, null, null, null, JourneyStage.StatePension },
+        { 100.10m, SalaryPeriod.Day, null, null, false, JourneyStage.HowManyDaysWorked },
+        { 20.20m, SalaryPeriod.Hour, null, null, false, JourneyStage.HowManyHoursWorked },
+        { 32768m, SalaryPeriod.Year, 5m, null, false, JourneyStage.Salary },
+        { 32768m, SalaryPeriod.Year, null, 40m, false, JourneyStage.Salary },
+        { 100.10m, SalaryPeriod.Day, 5m, 40m, false, JourneyStage.Salary },
+        { 20.20m, SalaryPeriod.Hour, 5m, 40m, false, JourneyStage.Salary }
     };
 
     [Theory]
     [MemberData(nameof(InvalidCheckAnswersCases))]
     public void IsValid_When_CheckAnswers_IsNotValid_Returns_False_With_Earliest_Redirect(
-        JourneyState state, JourneyStage expectedRedirect)
+        decimal? salaryAmount,
+        SalaryPeriod? salaryPeriod,
+        decimal? daysWorked,
+        decimal? hoursWorked,
+        bool? overStatePensionAge,
+        JourneyStage expectedRedirect)
     {
+        JourneyState state = new(salaryAmount, salaryPeriod, daysWorked, hoursWorked, overStatePensionAge);
         if (!state.IsEmpty)
         {
             _cookieService.SaveState(state);
