@@ -19,6 +19,8 @@ async function performNoJsAccessibilityChecks(page: Page, browser: Browser, test
     const rawHtml = await page.content();
     const scriptFreeHtml = rawHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
 
+    // axe-core injects and runs JavaScript to audit the DOM, so we audit the script-stripped
+    // HTML snapshot captured from the javaScriptEnabled: false test page.
     const auditContext = await browser.newContext({
         ignoreHTTPSErrors: true,
         javaScriptEnabled: true,

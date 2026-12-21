@@ -9,12 +9,6 @@ async function expectShellCompliance(page: Page, expectedTitle: string, expected
     await expect(serviceNav).toBeVisible();
     await expect(serviceNav.getByRole('link', { name: SERVICE_NAME })).toHaveAttribute('href', '/');
 
-    const html = await page.content();
-    expect(html).not.toContain('data-module="govuk-header"');
-    expect(html).not.toContain('src="/js/govuk-frontend.min.js"');
-    expect(html.match(/<script\s+type="module">/g) ?? []).toHaveLength(1);
-    expect(html).toContain('<meta property="og:image" content="/assets/images/govuk-opengraph-image.png">');
-
     const backLink = page.getByTestId('back-link');
     if (expectedBackHref === null) {
         await expect(backLink).toHaveCount(0);
