@@ -8,14 +8,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IncomeTax.Presentation.Web.Pages;
 
-public sealed class HowManyDaysWorked(
-    CookieService cookieService,
-    JourneyBackLinkResolver backLinkResolver) : PageModel
+public sealed class HowManyDaysWorked(CookieService cookieService) : PageModel
 {
     [BindProperty]
     public string? DaysWorked { get; set; }
-
-    public JourneyStage? BackLinkStage { get; private set; }
 
     public string? DaysWorkedError { get; private set; }
 
@@ -28,8 +24,6 @@ public sealed class HowManyDaysWorked(
         {
             DaysWorked = JourneyDisplayFormatter.FormatDecimalMeasure(parsedDaysWorked);
         }
-
-        BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyDaysWorked);
     }
 
     public IActionResult OnPost()
@@ -39,7 +33,6 @@ public sealed class HowManyDaysWorked(
             DaysWorkedError = errorMessage;
             ModelState.AddModelError(nameof(DaysWorked), errorMessage);
             Errors = [new ErrorSummaryItem("days-worked", errorMessage)];
-            BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyDaysWorked);
             return Page();
         }
 

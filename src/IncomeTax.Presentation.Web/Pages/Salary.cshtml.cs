@@ -8,17 +8,13 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IncomeTax.Presentation.Web.Pages;
 
-public sealed class Salary(
-    CookieService cookieService,
-    JourneyBackLinkResolver backLinkResolver) : PageModel
+public sealed class Salary(CookieService cookieService) : PageModel
 {
     [BindProperty]
     public string? Amount { get; set; }
 
     [BindProperty]
     public string? Period { get; set; }
-
-    public JourneyStage? BackLinkStage { get; private set; }
 
     public string? AmountError { get; private set; }
 
@@ -35,7 +31,6 @@ public sealed class Salary(
         }
 
         Period = period;
-        BackLinkStage = backLinkResolver.Resolve(JourneyStage.Salary);
     }
 
     public IActionResult OnPost()
@@ -61,7 +56,6 @@ public sealed class Salary(
         if (errors.Count > 0)
         {
             Errors = errors;
-            BackLinkStage = backLinkResolver.Resolve(JourneyStage.Salary);
             return Page();
         }
 

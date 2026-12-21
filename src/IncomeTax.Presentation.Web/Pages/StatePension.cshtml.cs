@@ -7,14 +7,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IncomeTax.Presentation.Web.Pages;
 
-public sealed class StatePension(
-    CookieService cookieService,
-    JourneyBackLinkResolver backLinkResolver) : PageModel
+public sealed class StatePension(CookieService cookieService) : PageModel
 {
     [BindProperty]
     public string? Pensioner { get; set; }
-
-    public JourneyStage? BackLinkStage { get; private set; }
 
     public string? PensionerError { get; private set; }
 
@@ -28,8 +24,6 @@ public sealed class StatePension(
             "No" => "false",
             _ => null
         };
-
-        BackLinkStage = backLinkResolver.Resolve(JourneyStage.StatePension);
     }
 
     public IActionResult OnPost()
@@ -39,7 +33,6 @@ public sealed class StatePension(
             PensionerError = errorMessage;
             ModelState.AddModelError(nameof(Pensioner), errorMessage);
             Errors = [new ErrorSummaryItem("pensioner", errorMessage)];
-            BackLinkStage = backLinkResolver.Resolve(JourneyStage.StatePension);
             return Page();
         }
 

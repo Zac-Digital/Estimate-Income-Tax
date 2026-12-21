@@ -1,6 +1,5 @@
 ﻿@page "/salary"
 @model IncomeTax.Presentation.Web.Pages.Salary
-@using IncomeTax.Domain.Journey
 @{
     ViewData["Title"] = "How much are you paid?";
     string amountGroupClass = Model.AmountError is not null ? "govuk-form-group govuk-form-group--error" : "govuk-form-group";
@@ -11,7 +10,7 @@
 }
 
 @section BeforeContent {
-    @await Html.PartialAsync("_BackLink", Model.BackLinkStage)
+    @await Html.PartialAsync("_BackLink", JourneyStage.Index)
 }
 
 <div class="govuk-grid-row">

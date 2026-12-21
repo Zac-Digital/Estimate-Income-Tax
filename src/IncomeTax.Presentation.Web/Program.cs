@@ -43,7 +43,6 @@ public static class Program
         });
 
         builder.Services.AddScoped<CookieService>();
-        builder.Services.AddScoped<JourneyBackLinkResolver>();
         builder.Services.AddScoped<OnGetJourneyValidator>();
         builder.Services.AddScoped<OnPostJourneyValidator>();
 

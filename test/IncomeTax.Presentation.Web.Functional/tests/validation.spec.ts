@@ -163,7 +163,7 @@ test.describe('Validation and GOV.UK navigation shell', () => {
         await page.getByTestId('days-worked').fill('3.50');
         await page.getByTestId('button').click();
         await expect(page).toHaveURL('/state-pension');
-        await expectShellCompliance(page, `Are you over the State Pension age? - ${SERVICE_NAME} - GOV.UK`, '/days');
+        await expectShellCompliance(page, `Are you over the State Pension age? - ${SERVICE_NAME} - GOV.UK`, '/salary');
     });
 
     test('Hours worked form supports fractional decimals and renders accessible errors', async ({page}) => {
@@ -207,7 +207,7 @@ test.describe('Validation and GOV.UK navigation shell', () => {
         await page.getByTestId('hours-worked').fill('37.50');
         await page.getByTestId('button').click();
         await expect(page).toHaveURL('/state-pension');
-        await expectShellCompliance(page, `Are you over the State Pension age? - ${SERVICE_NAME} - GOV.UK`, '/hours');
+        await expectShellCompliance(page, `Are you over the State Pension age? - ${SERVICE_NAME} - GOV.UK`, '/salary');
     });
 
     test('State Pension form renders accessible validation error on blank submit', async ({page}) => {
@@ -263,10 +263,6 @@ test.describe('Validation and GOV.UK navigation shell', () => {
         await test.step('Linear Back chain walks from Check your answers back to Start page without looping', async () => {
             await page.getByTestId('back-link').click();
             await expect(page).toHaveURL('/state-pension');
-            await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/hours');
-
-            await page.getByTestId('back-link').click();
-            await expect(page).toHaveURL('/hours');
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/salary');
 
             await page.getByTestId('back-link').click();
@@ -320,7 +316,7 @@ test.describe('Validation and GOV.UK navigation shell', () => {
             await changePension.click();
             await expect(page).toHaveURL('/state-pension');
             await expect(page.getByLabel('No')).toBeChecked();
-            await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/hours');
+            await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/salary');
             await page.goto('/check-answers');
         });
 
@@ -403,9 +399,9 @@ test.describe('Validation and navigation (JavaScript disabled)', () => {
         });
 
         await test.step('State Pension validation and Check Answers direct Change link without JS', async () => {
-            await expectShellCompliance(page, `Are you over the State Pension age? - ${SERVICE_NAME} - GOV.UK`, '/hours');
+            await expectShellCompliance(page, `Are you over the State Pension age? - ${SERVICE_NAME} - GOV.UK`, '/salary');
             await page.getByTestId('button').click();
-            await expectShellCompliance(page, `Error: Are you over the State Pension age? - ${SERVICE_NAME} - GOV.UK`, '/hours');
+            await expectShellCompliance(page, `Error: Are you over the State Pension age? - ${SERVICE_NAME} - GOV.UK`, '/salary');
 
             await page.getByLabel('No').check();
             await page.getByTestId('button').click();
