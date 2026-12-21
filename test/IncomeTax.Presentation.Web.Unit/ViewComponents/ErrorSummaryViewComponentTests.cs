@@ -56,7 +56,7 @@ public sealed class ErrorSummaryViewComponentTests
         IViewComponentResult result = component.Invoke();
 
         ViewViewComponentResult viewResult = Assert.IsType<ViewViewComponentResult>(result);
-        IReadOnlyList<ErrorSummaryItem> items = Assert.IsAssignableFrom<IReadOnlyList<ErrorSummaryItem>>(viewResult.ViewData?.Model);
+        IReadOnlyList<ErrorSummaryItem> items = Assert.IsType<IReadOnlyList<ErrorSummaryItem>>(viewResult.ViewData?.Model, exactMatch: false);
         Assert.Equal(5, items.Count);
         Assert.Equal(new ErrorSummaryItem("amount", "Enter your gross income"), items[0]);
         Assert.Equal(new ErrorSummaryItem("period", "Select how often you are paid this amount"), items[1]);
