@@ -60,10 +60,10 @@ public sealed class HowManyHoursWorkedTests
     }
 
     [Fact]
-    public void OnGet_Populates_HoursWorked_When_Cookie_Has_Valid_Decimal()
+    public void OnGet_Populates_HoursWorked_From_Cookie()
     {
         CookieService cookieService = TestCookieServiceFactory.Create();
-        cookieService.Update(JourneyStage.HowManyHoursWorked, "37.5");
+        cookieService.SaveState(new JourneyState(SalaryAmount: 18.50m, SalaryPeriod: SalaryPeriod.Hour, HoursWorked: 37.5m));
         HowManyHoursWorked page = new(cookieService);
 
         page.OnGet();
@@ -91,22 +91,22 @@ public sealed class HowManyHoursWorkedTests
         IActionResult result = page.OnPost();
 
         Assert.IsType<PageResult>(result);
-        Assert.Null(cookieService.Get(JourneyStage.HowManyHoursWorked));
+        Assert.Equal(JourneyState.Empty, cookieService.GetState());
     }
 
-    [Theory]
-    [InlineData("37.50", "37.5")]
-    [InlineData("40.00", "40")]
-    [InlineData("37.25", "37.25")]
-    public void OnPost_When_Valid_Stores_Trimmed_Decimal_And_Redirects_To_StatePension(string rawHours, string expectedStored)
+    [Fact]
+    public void OnPost_When_Valid_Updates_State_And_Redirects_To_StatePension()
     {
         CookieService cookieService = TestCookieServiceFactory.Create();
-        HowManyHoursWorked page = new(cookieService) { HoursWorked = decimal.Parse(rawHours, System.Globalization.CultureInfo.InvariantCulture) };
+        cookieService.SaveState(new JourneyState(SalaryAmount: 18.50m, SalaryPeriod: SalaryPeriod.Hour));
+        HowManyHoursWorked page = new(cookieService) { HoursWorked = 37.5m };
 
         IActionResult result = page.OnPost();
 
         RedirectToPageResult redirect = Assert.IsType<RedirectToPageResult>(result);
         Assert.Equal(nameof(StatePension), redirect.PageName);
-        Assert.Equal(expectedStored, cookieService.Get(JourneyStage.HowManyHoursWorked));
+        JourneyState state = cookieService.GetState();
+        Assert.Equal(18.50m, state.SalaryAmount);
+        Assert.Equal(37.5m, state.HoursWorked);
     }
 }

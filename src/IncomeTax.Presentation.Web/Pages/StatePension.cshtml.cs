@@ -14,12 +14,7 @@ public sealed class StatePension(CookieService cookieService) : PageModel
 
     public void OnGet()
     {
-        Pensioner = cookieService.Get(JourneyStage.StatePension) switch
-        {
-            "Yes" => true,
-            "No" => false,
-            _ => null
-        };
+        Pensioner = cookieService.GetState().OverStatePensionAge;
     }
 
     public IActionResult OnPost()
@@ -29,7 +24,7 @@ public sealed class StatePension(CookieService cookieService) : PageModel
             return Page();
         }
 
-        cookieService.Update(JourneyStage.StatePension, Pensioner is true ? "Yes" : "No");
+        cookieService.SaveState(cookieService.GetState() with { OverStatePensionAge = Pensioner!.Value });
 
         return RedirectToPage(nameof(JourneyStage.CheckAnswers));
     }

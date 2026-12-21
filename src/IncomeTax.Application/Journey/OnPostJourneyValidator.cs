@@ -5,19 +5,24 @@ namespace IncomeTax.Application.Journey;
 
 public sealed class OnPostJourneyValidator(CookieService cookieService)
 {
-    public bool ShouldNavigateToCheckAnswers(string currentPage)
+    public bool ShouldNavigateToCheckAnswers(JourneyStage currentStage)
     {
-        return currentPage switch
+        return currentStage switch
         {
-            nameof(JourneyStage.Index) or nameof(JourneyStage.StatePension) or nameof(JourneyStage.CheckAnswers) => false,
-            nameof(JourneyStage.Salary) => JourneyStateRules.TryValidateComplete(cookieService, out string? _),
-            nameof(JourneyStage.HowManyDaysWorked) =>
-                JourneyStateRules.HasPeriod(cookieService, SalaryPeriod.Day) &&
-                JourneyStateRules.TryValidateComplete(cookieService, out string? _),
-            nameof(JourneyStage.HowManyHoursWorked) =>
-                JourneyStateRules.HasPeriod(cookieService, SalaryPeriod.Hour) &&
-                JourneyStateRules.TryValidateComplete(cookieService, out string? _),
-            _ => throw new ArgumentOutOfRangeException(nameof(currentPage))
+            JourneyStage.Index or JourneyStage.StatePension or JourneyStage.CheckAnswers => false,
+            JourneyStage.Salary => JourneyStateRules.TryValidateComplete(cookieService.GetState(), out JourneyStage? _),
+            JourneyStage.HowManyDaysWorked =>
+                ValidateCompleteOptionalStage(SalaryPeriod.Day),
+            JourneyStage.HowManyHoursWorked =>
+                ValidateCompleteOptionalStage(SalaryPeriod.Hour),
+            _ => throw new ArgumentOutOfRangeException(nameof(currentStage), currentStage, "Unknown journey stage.")
         };
+    }
+
+    private bool ValidateCompleteOptionalStage(SalaryPeriod expectedPeriod)
+    {
+        JourneyState state = cookieService.GetState();
+        return JourneyStateRules.HasPeriod(state, expectedPeriod) &&
+               JourneyStateRules.TryValidateComplete(state, out JourneyStage? _);
     }
 }
