@@ -2,24 +2,48 @@
 @model IncomeTax.Presentation.Web.Pages.HowManyDaysWorked
 
 @{
-    ViewData["Title"] = "Days Worked Per Week";
+    ViewData["Title"] = "How many days a week do you usually work?";
+    string formGroupClass = Model.DaysWorkedError is not null ? "govuk-form-group govuk-form-group--error" : "govuk-form-group";
+    string inputClass = Model.DaysWorkedError is not null ? "govuk-input govuk-input--width-3 govuk-input--error" : "govuk-input govuk-input--width-3";
+    string describedBy = Model.DaysWorkedError is not null ? "days-worked-hint days-worked-error" : "days-worked-hint";
 }
 
-<form method="post">
-    <div class="govuk-form-group">
-        <h1 class="govuk-label-wrapper">
-            <label class="govuk-label govuk-label--xl" for="days-worked">
-                How many days a week do you usually work?
-            </label>
-        </h1>
-        <div id="days-worked-hint" class="govuk-hint">
-            If you don’t know, an approximate number is fine.
-        </div>
-        <input class="govuk-input govuk-input--width-10" id="days-worked" data-testid="days-worked" type="text"
-               inputmode="numeric" spellcheck="false" aria-describedby="days-worked-hint" asp-for="DaysWorked">
-    </div>
+@section BeforeContent {
+    @await Html.PartialAsync("_BackLink", Model.BackLinkStage)
+}
 
-    <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="button">
-        Save and continue
-    </button>
-</form>
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+        @await Html.PartialAsync("_ErrorSummary", Model.Errors)
+
+        <form method="post" novalidate>
+            @if (Model.IsReturnToCheckAnswers)
+            {
+                <input type="hidden" name="from" value="@Model.From">
+            }
+
+            <div class="@formGroupClass">
+                <h1 class="govuk-label-wrapper">
+                    <label class="govuk-label govuk-label--xl" for="days-worked">
+                        How many days a week do you usually work?
+                    </label>
+                </h1>
+                <div id="days-worked-hint" class="govuk-hint">
+                    If you do not know, an approximate number is fine. You can enter decimals, for example 3.5.
+                </div>
+                @if (Model.DaysWorkedError is not null)
+                {
+                    <p id="days-worked-error" class="govuk-error-message">
+                        <span class="govuk-visually-hidden">Error:</span> @Model.DaysWorkedError
+                    </p>
+                }
+                <input class="@inputClass" id="days-worked" data-testid="days-worked" type="text"
+                       inputmode="decimal" spellcheck="false" aria-describedby="@describedBy" asp-for="DaysWorked">
+            </div>
+
+            <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="button">
+                Save and continue
+            </button>
+        </form>
+    </div>
+</div>

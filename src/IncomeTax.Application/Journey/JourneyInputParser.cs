@@ -1,0 +1,219 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using IncomeTax.Domain.Journey;
+
+namespace IncomeTax.Application.Journey;
+
+public static partial class JourneyInputParser
+{
+    private const decimal MinSalaryAmount = 0.01m;
+    private const decimal MaxSalaryAmount = 9_999_999.99m;
+    private const decimal MinMeasure = 0.01m;
+    private const decimal MaxDaysWorked = 7m;
+    private const decimal MaxHoursWorked = 168m;
+    private const int MaxDecimalPlaces = 2;
+
+    private const NumberStyles DecimalNumberStyles =
+        NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+
+    public static bool TryParseSalaryAmount(
+        string? raw,
+        out decimal amount,
+        [NotNullWhen(false)] out string? errorMessage)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            amount = 0m;
+            errorMessage = "Enter your gross income";
+            return false;
+        }
+
+        string trimmed = raw.Trim();
+        Match match = SalaryAmountRegex().Match(trimmed);
+        if (!match.Success)
+        {
+            amount = 0m;
+            errorMessage = "Gross amount must be a number, like 35000 or 18.50";
+            return false;
+        }
+
+        if (match.Groups["frac"].Length > MaxDecimalPlaces)
+        {
+            amount = 0m;
+            errorMessage = "Gross amount must have 2 decimal places or fewer, like 18.50";
+            return false;
+        }
+
+        string normalised = trimmed
+            .Replace("£", string.Empty, StringComparison.Ordinal)
+            .Replace(",", string.Empty, StringComparison.Ordinal);
+
+        if (!decimal.TryParse(normalised, DecimalNumberStyles, CultureInfo.InvariantCulture, out decimal parsed))
+        {
+            amount = 0m;
+            errorMessage = normalised.StartsWith('-')
+                ? "Gross amount must be £0.01 or more"
+                : "Gross amount must be £9,999,999.99 or less";
+            return false;
+        }
+
+        if (parsed < MinSalaryAmount)
+        {
+            amount = 0m;
+            errorMessage = "Gross amount must be £0.01 or more";
+            return false;
+        }
+
+        if (parsed > MaxSalaryAmount)
+        {
+            amount = 0m;
+            errorMessage = "Gross amount must be £9,999,999.99 or less";
+            return false;
+        }
+
+        amount = parsed;
+        errorMessage = null;
+        return true;
+    }
+
+    public static bool TryParseSalaryPeriod(
+        string? raw,
+        [NotNullWhen(true)] out string? period,
+        [NotNullWhen(false)] out string? errorMessage)
+    {
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            string trimmed = raw.Trim();
+            period = trimmed switch
+            {
+                SalaryPeriod.Year => SalaryPeriod.Year,
+                SalaryPeriod.Month => SalaryPeriod.Month,
+                SalaryPeriod.EveryFourWeeks => SalaryPeriod.EveryFourWeeks,
+                SalaryPeriod.Week => SalaryPeriod.Week,
+                SalaryPeriod.Day => SalaryPeriod.Day,
+                SalaryPeriod.Hour => SalaryPeriod.Hour,
+                _ => null
+            };
+
+            if (period is not null)
+            {
+                errorMessage = null;
+                return true;
+            }
+        }
+
+        period = null;
+        errorMessage = "Select how often you are paid this amount";
+        return false;
+    }
+
+    public static bool TryParseDaysWorked(
+        string? raw,
+        out decimal days,
+        [NotNullWhen(false)] out string? errorMessage) =>
+        TryParseDecimalMeasure(
+            raw,
+            MaxDaysWorked,
+            "Enter how many days a week you usually work",
+            "Days worked a week must be a number, like 5 or 3.5",
+            "Days worked a week must have 2 decimal places or fewer, like 3.5",
+            "Days worked a week must be between 0.01 and 7",
+            out days,
+            out errorMessage);
+
+    public static bool TryParseHoursWorked(
+        string? raw,
+        out decimal hours,
+        [NotNullWhen(false)] out string? errorMessage) =>
+        TryParseDecimalMeasure(
+            raw,
+            MaxHoursWorked,
+            "Enter how many hours a week you usually work",
+            "Hours worked a week must be a number, like 40 or 37.5",
+            "Hours worked a week must have 2 decimal places or fewer, like 37.5",
+            "Hours worked a week must be between 0.01 and 168",
+            out hours,
+            out errorMessage);
+
+    public static bool TryParseStatePension(
+        string? raw,
+        out bool overStatePensionAge,
+        [NotNullWhen(false)] out string? errorMessage)
+    {
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            string trimmed = raw.Trim();
+            if (string.Equals(trimmed, "true", StringComparison.OrdinalIgnoreCase))
+            {
+                overStatePensionAge = true;
+                errorMessage = null;
+                return true;
+            }
+
+            if (string.Equals(trimmed, "false", StringComparison.OrdinalIgnoreCase))
+            {
+                overStatePensionAge = false;
+                errorMessage = null;
+                return true;
+            }
+        }
+
+        overStatePensionAge = false;
+        errorMessage = "Select yes if you are over the State Pension age";
+        return false;
+    }
+
+    private static bool TryParseDecimalMeasure(
+        string? raw,
+        decimal maxValue,
+        string missingMessage,
+        string malformedMessage,
+        string tooManyDecimalPlacesMessage,
+        string outOfRangeMessage,
+        out decimal value,
+        [NotNullWhen(false)] out string? errorMessage)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            value = 0m;
+            errorMessage = missingMessage;
+            return false;
+        }
+
+        string trimmed = raw.Trim();
+        Match match = DecimalMeasureRegex().Match(trimmed);
+        if (!match.Success)
+        {
+            value = 0m;
+            errorMessage = malformedMessage;
+            return false;
+        }
+
+        if (match.Groups["frac"].Length > MaxDecimalPlaces)
+        {
+            value = 0m;
+            errorMessage = tooManyDecimalPlacesMessage;
+            return false;
+        }
+
+        if (!decimal.TryParse(trimmed, DecimalNumberStyles, CultureInfo.InvariantCulture, out decimal parsed) ||
+            parsed < MinMeasure ||
+            parsed > maxValue)
+        {
+            value = 0m;
+            errorMessage = outOfRangeMessage;
+            return false;
+        }
+
+        value = parsed;
+        errorMessage = null;
+        return true;
+    }
+
+    [GeneratedRegex(@"^(?:-£|£-|-|£)?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.(?<frac>[0-9]+))?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex SalaryAmountRegex();
+
+    [GeneratedRegex(@"^-?[0-9]+(?:\.(?<frac>[0-9]+))?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    private static partial Regex DecimalMeasureRegex();
+}

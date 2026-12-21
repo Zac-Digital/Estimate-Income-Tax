@@ -1,44 +1,79 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Globalization;
-using IncomeTax.Application.Common;
+﻿using IncomeTax.Application.Common;
 using IncomeTax.Application.Cookies;
+using IncomeTax.Application.Journey;
 using IncomeTax.Domain.Journey;
+using IncomeTax.Presentation.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IncomeTax.Presentation.Web.Pages;
 
-public sealed class Salary(CookieService cookieService) : PageModel
+public sealed class Salary(
+    CookieService cookieService,
+    JourneyBackLinkResolver backLinkResolver) : PageModel
 {
-    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("en-GB");
+    [BindProperty]
+    public string? Amount { get; set; }
 
     [BindProperty]
-    [Required]
-    [Range(typeof(decimal), "0.01", "9999999.99", ParseLimitsInInvariantCulture = true)]
-    [RegularExpression(@"^\d+(\.\d{1,2})?$")]
-    public decimal? Amount { get; set; }
-
-    [BindProperty]
-    [Required]
-    [AllowedValues(SalaryPeriod.Year, SalaryPeriod.Month, SalaryPeriod.EveryFourWeeks, SalaryPeriod.Week, SalaryPeriod.Day, SalaryPeriod.Hour)]
     public string? Period { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? From { get; set; }
+
+    public JourneyStage? BackLinkStage { get; private set; }
+
+    public string? AmountError { get; private set; }
+
+    public string? PeriodError { get; private set; }
+
+    public IReadOnlyList<ErrorSummaryItem> Errors { get; private set; } = [];
+
+    public bool IsReturnToCheckAnswers =>
+        string.Equals(From, "check-answers", StringComparison.Ordinal);
 
     public void OnGet()
     {
-        (Amount, Period) = SalarySplit.Split(cookieService.Get(JourneyStage.Salary));
+        (decimal? amount, string? period) = SalarySplit.Split(cookieService.Get(JourneyStage.Salary));
+        if (amount is not null)
+        {
+            Amount = JourneyDisplayFormatter.FormatSalaryInput(amount.Value);
+        }
+
+        Period = period;
+        BackLinkStage = backLinkResolver.Resolve(JourneyStage.Salary, IsReturnToCheckAnswers);
     }
 
     public IActionResult OnPost()
     {
-        if (!ModelState.IsValid)
+        List<ErrorSummaryItem> errors = [];
+
+        bool amountValid = JourneyInputParser.TryParseSalaryAmount(Amount, out decimal parsedAmount, out string? amountError);
+        if (!amountValid)
         {
+            AmountError = amountError;
+            ModelState.AddModelError(nameof(Amount), amountError!);
+            errors.Add(new ErrorSummaryItem("amount", amountError!));
+        }
+
+        bool periodValid = JourneyInputParser.TryParseSalaryPeriod(Period, out string? parsedPeriod, out string? periodError);
+        if (!periodValid)
+        {
+            PeriodError = periodError;
+            ModelState.AddModelError(nameof(Period), periodError!);
+            errors.Add(new ErrorSummaryItem("period", periodError!));
+        }
+
+        if (errors.Count > 0)
+        {
+            Errors = errors;
+            BackLinkStage = backLinkResolver.Resolve(JourneyStage.Salary, IsReturnToCheckAnswers);
             return Page();
         }
 
-        cookieService.Update(JourneyStage.Salary,
-            $"{Amount?.ToString("C", Culture).Replace(".00", "")} {Period}");
+        cookieService.Update(JourneyStage.Salary, JourneyDisplayFormatter.FormatSalary(parsedAmount, parsedPeriod!));
 
-        switch (Period)
+        switch (parsedPeriod)
         {
             case SalaryPeriod.Day:
                 cookieService.Remove(JourneyStage.HowManyHoursWorked);

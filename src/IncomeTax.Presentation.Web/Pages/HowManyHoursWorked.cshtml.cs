@@ -1,34 +1,55 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.Globalization;
+﻿using System.Globalization;
 using IncomeTax.Application.Cookies;
+using IncomeTax.Application.Journey;
 using IncomeTax.Domain.Journey;
+using IncomeTax.Presentation.Web.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IncomeTax.Presentation.Web.Pages;
 
-public sealed class HowManyHoursWorked(CookieService cookieService) : PageModel
+public sealed class HowManyHoursWorked(
+    CookieService cookieService,
+    JourneyBackLinkResolver backLinkResolver) : PageModel
 {
     [BindProperty]
-    [Required]
-    [Range(1, 168)]
-    public int? HoursWorked { get; set; }
+    public string? HoursWorked { get; set; }
+
+    [BindProperty(SupportsGet = true)]
+    public string? From { get; set; }
+
+    public JourneyStage? BackLinkStage { get; private set; }
+
+    public string? HoursWorkedError { get; private set; }
+
+    public IReadOnlyList<ErrorSummaryItem> Errors { get; private set; } = [];
+
+    public bool IsReturnToCheckAnswers =>
+        string.Equals(From, "check-answers", StringComparison.Ordinal);
 
     public void OnGet()
     {
         string? hoursWorked = cookieService.Get(JourneyStage.HowManyHoursWorked);
-        if (int.TryParse(hoursWorked, CultureInfo.InvariantCulture, out int parsedHoursWorked))
-            HoursWorked = parsedHoursWorked;
+        if (decimal.TryParse(hoursWorked, CultureInfo.InvariantCulture, out decimal parsedHoursWorked))
+        {
+            HoursWorked = JourneyDisplayFormatter.FormatDecimalMeasure(parsedHoursWorked);
+        }
+
+        BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyHoursWorked, IsReturnToCheckAnswers);
     }
-    
+
     public IActionResult OnPost()
     {
-        if (!ModelState.IsValid)
+        if (!JourneyInputParser.TryParseHoursWorked(HoursWorked, out decimal parsedHoursWorked, out string? errorMessage))
         {
+            HoursWorkedError = errorMessage;
+            ModelState.AddModelError(nameof(HoursWorked), errorMessage);
+            Errors = [new ErrorSummaryItem("hours-worked", errorMessage)];
+            BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyHoursWorked, IsReturnToCheckAnswers);
             return Page();
         }
-        
-        cookieService.Update(JourneyStage.HowManyHoursWorked, $"{HoursWorked}");
+
+        cookieService.Update(JourneyStage.HowManyHoursWorked, JourneyDisplayFormatter.FormatDecimalMeasure(parsedHoursWorked));
 
         return RedirectToPage(nameof(StatePension));
     }

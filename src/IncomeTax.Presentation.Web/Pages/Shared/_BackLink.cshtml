@@ -1,0 +1,9 @@
+@using IncomeTax.Domain.Journey
+@model JourneyStage?
+
+@if (Model is not null)
+{
+    <nav aria-label="Back">
+        <a asp-page="/@Model.Value" class="govuk-back-link" data-testid="back-link">Back</a>
+    </nav>
+}
