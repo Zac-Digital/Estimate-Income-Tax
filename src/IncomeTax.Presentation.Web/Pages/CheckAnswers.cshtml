@@ -9,125 +9,104 @@
 
 <h2 class="govuk-heading-m">Your income</h2>
 
-<form method="post">
-    <dl class="govuk-summary-list">
-        <div class="govuk-summary-list__row" data-testid="summary-row-gross-income">
-            <dt class="govuk-summary-list__key">
-                Gross income
-            </dt>
-            <dd class="govuk-summary-list__value">
-                @Model.GrossIncome
-            </dd>
-            <dd class="govuk-summary-list__actions">
-                <a class="govuk-link" asp-page="@nameof(Salary)" data-testid="change-gross-income">Change<span class="govuk-visually-hidden"> gross income</span></a>
-            </dd>
-        </div>
+<dl class="govuk-summary-list">
+    <div class="govuk-summary-list__row" data-testid="summary-row-gross-income">
+        <dt class="govuk-summary-list__key">
+            Gross income
+        </dt>
+        <dd class="govuk-summary-list__value">
+            @Model.GrossIncome
+        </dd>
+        <dd class="govuk-summary-list__actions">
+            <a class="govuk-link" asp-page="@nameof(Salary)" data-testid="change-gross-income">Change<span class="govuk-visually-hidden"> gross income</span></a>
+        </dd>
+    </div>
 
-        @if (Model.DaysWorkedPerWeek is not null)
-        {
-            <div class="govuk-summary-list__row" data-testid="summary-row-days-worked">
-                <dt class="govuk-summary-list__key">
-                    Days worked a week
-                </dt>
-                <dd class="govuk-summary-list__value">
-                    @Model.DaysWorkedPerWeek
-                </dd>
-                <dd class="govuk-summary-list__actions">
-                    <a class="govuk-link" asp-page="@nameof(HowManyDaysWorked)" data-testid="change-days-worked">Change<span class="govuk-visually-hidden"> days worked a week</span></a>
-                </dd>
-            </div>
-        }
+    @if (Model.DaysWorkedPerWeek is not null)
+    {
+        <div class="govuk-summary-list__row" data-testid="summary-row-days-worked">
+            <dt class="govuk-summary-list__key">
+                Days worked a week
+            </dt>
+            <dd class="govuk-summary-list__value">
+                @Model.DaysWorkedPerWeek
+            </dd>
+            <dd class="govuk-summary-list__actions">
+                <a class="govuk-link" asp-page="@nameof(HowManyDaysWorked)" data-testid="change-days-worked">Change<span class="govuk-visually-hidden"> days worked a week</span></a>
+            </dd>
+        </div>
+    }
 
-        @if (Model.HoursWorkedPerWeek is not null)
-        {
-            <div class="govuk-summary-list__row" data-testid="summary-row-hours-worked">
-                <dt class="govuk-summary-list__key">
-                    Hours worked a week
-                </dt>
-                <dd class="govuk-summary-list__value">
-                    @Model.HoursWorkedPerWeek
-                </dd>
-                <dd class="govuk-summary-list__actions">
-                    <a class="govuk-link" asp-page="@nameof(HowManyHoursWorked)" data-testid="change-hours-worked">Change<span class="govuk-visually-hidden"> hours worked a week</span></a>
-                </dd>
-            </div>
-        }
+    @if (Model.HoursWorkedPerWeek is not null)
+    {
+        <div class="govuk-summary-list__row" data-testid="summary-row-hours-worked">
+            <dt class="govuk-summary-list__key">
+                Hours worked a week
+            </dt>
+            <dd class="govuk-summary-list__value">
+                @Model.HoursWorkedPerWeek
+            </dd>
+            <dd class="govuk-summary-list__actions">
+                <a class="govuk-link" asp-page="@nameof(HowManyHoursWorked)" data-testid="change-hours-worked">Change<span class="govuk-visually-hidden"> hours worked a week</span></a>
+            </dd>
+        </div>
+    }
 
-        <div class="govuk-summary-list__row" data-testid="summary-row-state-pension">
-            <dt class="govuk-summary-list__key">
-                Over State Pension age
-            </dt>
-            <dd class="govuk-summary-list__value">
-                @Model.OverStatePensionAge
-            </dd>
-            <dd class="govuk-summary-list__actions">
-                <a class="govuk-link" asp-page="@nameof(StatePension)" data-testid="change-state-pension">Change<span class="govuk-visually-hidden"> whether you are over State Pension age</span></a>
-            </dd>
-        </div>
-    </dl>
+    <div class="govuk-summary-list__row" data-testid="summary-row-state-pension">
+        <dt class="govuk-summary-list__key">
+            Over State Pension age
+        </dt>
+        <dd class="govuk-summary-list__value">
+            @Model.OverStatePensionAge
+        </dd>
+        <dd class="govuk-summary-list__actions">
+            <a class="govuk-link" asp-page="@nameof(StatePension)" data-testid="change-state-pension">Change<span class="govuk-visually-hidden"> whether you are over State Pension age</span></a>
+        </dd>
+    </div>
+</dl>
 
-    <h2 class="govuk-heading-m">Additional questions (optional)</h2>
-    <p class="govuk-body">Your results may be more accurate if you answer additional questions.</p>
+<h2 class="govuk-heading-m">Additional questions (optional)</h2>
+<p class="govuk-body">These optional details currently use default values.</p>
 
-    <dl class="govuk-summary-list">
-        <div class="govuk-summary-list__row" data-testid="summary-row-tax-code">
-            <dt class="govuk-summary-list__key">
-                Tax code
-            </dt>
-            <dd class="govuk-summary-list__value">
-                @CheckAnswers.TaxCode
-            </dd>
-            <dd class="govuk-summary-list__actions">
-                <a class="govuk-link" href="#">Change<span class="govuk-visually-hidden"> tax code</span></a>
-            </dd>
-        </div>
-        <div class="govuk-summary-list__row" data-testid="summary-row-scottish-income-tax">
-            <dt class="govuk-summary-list__key">
-                Scottish Income Tax
-            </dt>
-            <dd class="govuk-summary-list__value">
-                @(Model.ScottishIncomeTax ?? "Not provided")
-            </dd>
-            <dd class="govuk-summary-list__actions">
-                <a class="govuk-link" href="#">Add<span class="govuk-visually-hidden"> Scottish Income Tax</span></a>
-            </dd>
-        </div>
-        <div class="govuk-summary-list__row" data-testid="summary-row-pension-contributions">
-            <dt class="govuk-summary-list__key">
-                Pension contributions
-            </dt>
-            <dd class="govuk-summary-list__value">
-                @(Model.PensionContributions ?? "Not provided")
-            </dd>
-            <dd class="govuk-summary-list__actions">
-                <a class="govuk-link" href="#">Add<span class="govuk-visually-hidden"> pension contributions</span></a>
-            </dd>
-        </div>
-        <div class="govuk-summary-list__row" data-testid="summary-row-student-loan">
-            <dt class="govuk-summary-list__key">
-                Student loan
-            </dt>
-            <dd class="govuk-summary-list__value">
-                @(Model.StudentLoan ?? "Not provided")
-            </dd>
-            <dd class="govuk-summary-list__actions">
-                <a class="govuk-link" href="#">Add<span class="govuk-visually-hidden"> student loan</span></a>
-            </dd>
-        </div>
-        <div class="govuk-summary-list__row" data-testid="summary-row-postgraduate-loan">
-            <dt class="govuk-summary-list__key">
-                Postgraduate loan
-            </dt>
-            <dd class="govuk-summary-list__value">
-                @(Model.PostgraduateLoan ?? "Not provided")
-            </dd>
-            <dd class="govuk-summary-list__actions">
-                <a class="govuk-link" href="#">Add<span class="govuk-visually-hidden"> postgraduate loan</span></a>
-            </dd>
-        </div>
-    </dl>
-
-    <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="button">
-        Calculate take-home pay
-    </button>
-</form>
+<dl class="govuk-summary-list">
+    <div class="govuk-summary-list__row govuk-summary-list__row--no-actions" data-testid="summary-row-tax-code">
+        <dt class="govuk-summary-list__key">
+            Tax code
+        </dt>
+        <dd class="govuk-summary-list__value">
+            @CheckAnswers.TaxCode
+        </dd>
+    </div>
+    <div class="govuk-summary-list__row govuk-summary-list__row--no-actions" data-testid="summary-row-scottish-income-tax">
+        <dt class="govuk-summary-list__key">
+            Scottish Income Tax
+        </dt>
+        <dd class="govuk-summary-list__value">
+            @(Model.ScottishIncomeTax ?? "Not provided")
+        </dd>
+    </div>
+    <div class="govuk-summary-list__row govuk-summary-list__row--no-actions" data-testid="summary-row-pension-contributions">
+        <dt class="govuk-summary-list__key">
+            Pension contributions
+        </dt>
+        <dd class="govuk-summary-list__value">
+            @(Model.PensionContributions ?? "Not provided")
+        </dd>
+    </div>
+    <div class="govuk-summary-list__row govuk-summary-list__row--no-actions" data-testid="summary-row-student-loan">
+        <dt class="govuk-summary-list__key">
+            Student loan
+        </dt>
+        <dd class="govuk-summary-list__value">
+            @(Model.StudentLoan ?? "Not provided")
+        </dd>
+    </div>
+    <div class="govuk-summary-list__row govuk-summary-list__row--no-actions" data-testid="summary-row-postgraduate-loan">
+        <dt class="govuk-summary-list__key">
+            Postgraduate loan
+        </dt>
+        <dd class="govuk-summary-list__value">
+            @(Model.PostgraduateLoan ?? "Not provided")
+        </dd>
+    </div>
+</dl>
