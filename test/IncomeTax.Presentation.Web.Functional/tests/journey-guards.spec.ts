@@ -119,4 +119,27 @@ test.describe('Journey Guards', () => {
             await expect(page.getByTestId('summary-row-hours-worked')).toHaveCount(0);
         });
     });
+
+    test('Start now link navigates to /salary and preserves an existing session', async ({page}) => {
+        await test.step('Start now link points to /salary', async () => {
+            await page.goto('/');
+            const startLink = page.getByTestId('button-start-now');
+            await expect(startLink).toHaveAttribute('href', '/salary');
+            await startLink.click();
+            await expect(page).toHaveURL('/salary');
+        });
+
+        await test.step('Returning to Start page and clicking Start now preserves existing answers', async () => {
+            await page.getByTestId('amount').fill('450');
+            await page.getByLabel('Daily').check();
+            await page.getByTestId('button').click();
+            await expect(page).toHaveURL('/days');
+
+            await page.goto('/');
+            await page.getByTestId('button-start-now').click();
+            await expect(page).toHaveURL('/salary');
+            await expect(page.getByTestId('amount')).toHaveValue('450');
+            await expect(page.getByLabel('Daily')).toBeChecked();
+        });
+    });
 });
