@@ -7,7 +7,7 @@
 @await Html.PartialAsync("_Header")
 <div class="govuk-width-container">
     @await RenderSectionAsync("BeforeContent", required: false)
-    <main class="govuk-main-wrapper" id="main-content">
+    <main class="govuk-main-wrapper govuk-main-wrapper--auto-spacing" id="main-content">
         @RenderBody()
     </main>
 </div>

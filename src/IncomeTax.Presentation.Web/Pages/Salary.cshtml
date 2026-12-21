@@ -21,7 +21,7 @@
         <h1 class="govuk-heading-xl">How much are you paid?</h1>
 
         <form method="post" novalidate>
-            @if (Model.IsReturnToCheckAnswers)
+            @if (Model.BackLinkStage == JourneyStage.CheckAnswers)
             {
                 <input type="hidden" name="from" value="@Model.From">
             }

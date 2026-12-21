@@ -22,11 +22,15 @@ async function performNoJsAccessibilityChecks(page: Page, browser: Browser, test
     const auditContext = await browser.newContext({
         ignoreHTTPSErrors: true,
         javaScriptEnabled: true,
-        viewport: page.viewportSize() ?? undefined,
+        viewport: page.viewportSize() ?? testInfo.project.use.viewport,
+        userAgent: testInfo.project.use.userAgent,
+        deviceScaleFactor: testInfo.project.use.deviceScaleFactor,
+        isMobile: testInfo.project.use.isMobile,
+        hasTouch: testInfo.project.use.hasTouch,
     });
     try {
         const auditPage = await auditContext.newPage();
-        await auditPage.route(url, async route => {
+        await auditPage.route(target => target.href === url, async route => {
             if (route.request().resourceType() === 'document') {
                 await route.fulfill({
                     status: 200,
@@ -137,6 +141,36 @@ test.describe('Accessibility', () => {
         await expect(page).toHaveURL('/check-answers');
         await performAccessibilityChecks(page, testInfo);
     });
+
+    test('Check Answers Page (Days Worked Row)', async ({page}, testInfo) => {
+        await page.goto('/salary');
+        await page.getByTestId('amount').fill('450');
+        await page.getByLabel('Daily').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/days');
+        await page.getByTestId('days-worked').fill('3.5');
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/state-pension');
+        await page.getByLabel('Yes').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/check-answers');
+        await performAccessibilityChecks(page, testInfo);
+    });
+
+    test('Check Answers Page (Hours Worked Row)', async ({page}, testInfo) => {
+        await page.goto('/salary');
+        await page.getByTestId('amount').fill('18.50');
+        await page.getByLabel('Hourly').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/hours');
+        await page.getByTestId('hours-worked').fill('37.5');
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/state-pension');
+        await page.getByLabel('No').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/check-answers');
+        await performAccessibilityChecks(page, testInfo);
+    });
 });
 
 test.describe('Accessibility (JavaScript disabled)', () => {
@@ -223,6 +257,21 @@ test.describe('Accessibility (JavaScript disabled)', () => {
         await page.goto('/salary');
         await page.getByTestId('amount').fill('50000');
         await page.getByLabel('Yearly').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/state-pension');
+        await page.getByLabel('No').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/check-answers');
+        await performNoJsAccessibilityChecks(page, browser, testInfo);
+    });
+
+    test('Check Answers Page (Hours Worked Row)', async ({page, browser}, testInfo) => {
+        await page.goto('/salary');
+        await page.getByTestId('amount').fill('18.50');
+        await page.getByLabel('Hourly').click();
+        await page.getByTestId('button').click();
+        await expect(page).toHaveURL('/hours');
+        await page.getByTestId('hours-worked').fill('37.5');
         await page.getByTestId('button').click();
         await expect(page).toHaveURL('/state-pension');
         await page.getByLabel('No').click();

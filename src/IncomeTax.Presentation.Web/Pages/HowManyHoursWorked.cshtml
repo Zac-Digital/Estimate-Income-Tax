@@ -1,5 +1,6 @@
 ﻿@page "/hours"
 @model IncomeTax.Presentation.Web.Pages.HowManyHoursWorked
+@using IncomeTax.Domain.Journey
 
 @{
     ViewData["Title"] = "How many hours a week do you usually work?";
@@ -17,7 +18,7 @@
         @await Html.PartialAsync("_ErrorSummary", Model.Errors)
 
         <form method="post" novalidate>
-            @if (Model.IsReturnToCheckAnswers)
+            @if (Model.BackLinkStage == JourneyStage.CheckAnswers)
             {
                 <input type="hidden" name="from" value="@Model.From">
             }

@@ -117,3 +117,39 @@ context:
 - `dotnet tool restore && dotnet tool run dotnet-stryker -- --configuration Release -f .github/stryker-mutator-config.json -O StrykerOutput --skip-version-check` -- expected: mutation score clears CI thresholds (target >= 80% on `IncomeTax.Application`).
 - `cd test/IncomeTax.Presentation.Web.Functional && npm test -- --project "Google Chrome"` -- expected: fast iteration pass across end-to-end, validation, guard, and Axe specs (JS on and JS off).
 - `cd test/IncomeTax.Presentation.Web.Functional && npm test` -- expected: full 8-project Playwright and `wcag22aa` Axe matrix passes with 0 failures and 0 violations.
+
+
+## Code Review
+
+### 2026-12-21
+
+**Code review complete.** 0 `decision-needed`, 12 `patch`, 2 `defer`, 11 rejected.
+
+- [x] [Review][Patch] Leading-zero comma-grouped salary amounts silently parse as inflated pounds [src/IncomeTax.Application/Journey/JourneyInputParser.cs:214]
+- [x] [Review][Patch] Salary period-only validation error path is unverified in Playwright [test/IncomeTax.Presentation.Web.Functional/tests/validation.spec.ts:39]
+- [x] [Review][Patch] HowManyDaysWorked and StatePension Change-mode and invalid-POST Back links are unverified in Playwright [test/IncomeTax.Presentation.Web.Functional/tests/validation.spec.ts:91]
+- [x] [Review][Patch] Linear Back-link navigation from CheckAnswers on a complete journey is unverified in Razor Pages [test/IncomeTax.Presentation.Web.Functional/tests/validation.spec.ts:210]
+- [x] [Review][Patch] CheckAnswers sentence-case heading and Change-link checks in Playwright are case-insensitive [test/IncomeTax.Presentation.Web.Functional/tests/validation.spec.ts:211]
+- [x] [Review][Patch] GOV.UK v6 heading scale classes and JS-disabled question-page shell checks are unverified [test/IncomeTax.Presentation.Web.Functional/tests/validation.spec.ts:34]
+- [x] [Review][Patch] StatePension pre-population for stored "Yes" answer is unverified [test/IncomeTax.Presentation.Web.Functional/tests/core-end-to-end.spec.ts:123]
+- [x] [Review][Patch] GOV.UK Frontend JS init, HTTP 200 on invalid POST, and error-summary focus transfer are unverified [test/IncomeTax.Presentation.Web.Functional/tests/validation.spec.ts:34]
+- [x] [Review][Patch] No-JS Axe helper drops device emulation, uses glob URL routing, and omits conditional CheckAnswers rows [test/IncomeTax.Presentation.Web.Functional/tests/accessibility.spec.ts:17]
+- [x] [Review][Patch] Missing govuk-main-wrapper--auto-spacing on main element [src/IncomeTax.Presentation.Web/Pages/Shared/_Layout.cshtml:10]
+- [x] [Review][Patch] PathBase and scheme guards in _Head.cshtml og:image and _Header.cshtml service navigation link [src/IncomeTax.Presentation.Web/Pages/Shared/_Head.cshtml:8]
+- [x] [Review][Patch] Stale from=check-answers hidden input rendered on incomplete journeys [src/IncomeTax.Presentation.Web/Pages/Salary.cshtml:24]
+- [x] [Review][Defer] Pre-existing POST /check-answers without OnPost blanks summary values and omits Back link [src/IncomeTax.Presentation.Web/Pages/CheckAnswers.cshtml:18] — deferred: pre-existing defect explicitly owned by Story 2 (REQ-13)
+- [x] [Review][Defer] src/AGENTS.md still prescribes framework validation attributes on Razor Page handlers [src/AGENTS.md:21] — deferred: agent-context file edit; refresh via bmad-project-context
+
+#### Rejected
+
+- R4 (`low`): `JourneyBackLinkResolver` optional-stage period guards are unreachable over HTTP because `JourneyFilter` runs `OnGetJourneyValidator` upstream; extra branching adds complexity without runtime benefit.
+- R5 (`false`): `govuk-input--width-3` and `govuk-input--width-4` are explicitly required by `DESIGN.md:175` and Story 1 `REQ-11`.
+- R6 (`low`): All four PageModels bind raw `string?` with no DataAnnotations and sync error state in one handler; adding a shared base abstraction adds complexity ahead of Story 2.
+- R7 (`low`): `FormatSalary` negative/zero inputs are unreachable because `Salary.OnPost` gates on `TryParseSalaryAmount` (`>= 0.01m`), and `StatePension` string cookie mapping is replaced by typed `bool?` in Story 2.
+- R13 (`false`): `"Enter your gross income"` vs `"Gross amount..."` copy is verbatim required by `EXPERIENCE.md:312-316`.
+- R14 (`low`): `asp-page="/@Model.Value"` matches existing `JourneyStage` naming convention across `JourneyFilter` and validators and is verified end-to-end in Playwright.
+- R17 (`low`): Duplicate of R7 — `FormatSalary` `< 0.01m` is unreachable from any caller in the codebase.
+- R21 (`false`): `_ErrorSummary.cshtml` cannot receive a null model because every PageModel initialises non-nullable `Errors` to `[]` with `private set`.
+- R30 (`false`): `400`/`404`/`405`/`500` error pages are explicitly deferred to Story 2 by Story 1's `Scope hand-off`.
+- R31 (`false`): Start page `<title>` omits duplicated heading per `EXPERIENCE.md` and GOV.UK page-template convention.
+- R34 (`low`): `£50,000.00`, `168`, and `7` are exhaustively unit-tested at 100% mutation kill rate and Playwright exercises currency prefix, commas, `.00` stripping, and decimal trimming end-to-end.

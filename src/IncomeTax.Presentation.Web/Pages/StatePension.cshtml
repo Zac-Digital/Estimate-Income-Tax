@@ -1,5 +1,6 @@
 ﻿@page "/state-pension"
 @model IncomeTax.Presentation.Web.Pages.StatePension
+@using IncomeTax.Domain.Journey
 
 @{
     ViewData["Title"] = "Are you over the State Pension age?";
@@ -16,7 +17,7 @@
         @await Html.PartialAsync("_ErrorSummary", Model.Errors)
 
         <form method="post" novalidate>
-            @if (Model.IsReturnToCheckAnswers)
+            @if (Model.BackLinkStage == JourneyStage.CheckAnswers)
             {
                 <input type="hidden" name="from" value="@Model.From">
             }

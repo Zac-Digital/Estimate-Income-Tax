@@ -211,7 +211,7 @@ public static partial class JourneyInputParser
         return true;
     }
 
-    [GeneratedRegex(@"^(?:-£|£-|-|£)?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.(?<frac>[0-9]+))?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^(?:-£|£-|-|£)?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)(?:\.(?<frac>[0-9]+))?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex SalaryAmountRegex();
 
     [GeneratedRegex(@"^-?[0-9]+(?:\.(?<frac>[0-9]+))?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]

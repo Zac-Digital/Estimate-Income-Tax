@@ -5,8 +5,8 @@
         ? $"{serviceName} - GOV.UK"
         : $"{pageHeading} - {serviceName} - GOV.UK";
     string fullTitle = ViewData.ModelState.IsValid ? baseTitle : $"Error: {baseTitle}";
-    string? openGraphImageUrl = Context.Request.Host.HasValue
-        ? $"{Context.Request.Scheme}://{Context.Request.Host.ToUriComponent()}{Context.Request.PathBase}/assets/images/govuk-opengraph-image.png"
+    string? openGraphImageUrl = !string.IsNullOrEmpty(Context.Request.Scheme) && Context.Request.Host.HasValue
+        ? $"{Context.Request.Scheme}://{Context.Request.Host.ToUriComponent()}{Context.Request.PathBase.ToUriComponent().TrimEnd('/')}/assets/images/govuk-opengraph-image.png"
         : null;
 }
 <head>
