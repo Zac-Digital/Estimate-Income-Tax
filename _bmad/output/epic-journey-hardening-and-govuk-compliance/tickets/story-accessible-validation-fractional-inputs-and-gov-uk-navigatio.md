@@ -33,8 +33,8 @@ Users receive accessible GOV.UK error summaries, inline errors, plain British-En
 - **REQ-06 — Salary parsing and bounds:** The Application Layer shall accept gross salary values from £0.01 to £9,999,999.99 with optional pound signs, thousand commas, and two decimal places.
 - **REQ-07 — Single error per invalid field:** IF a user submits non-numeric or malformed input, THEN the Web Service shall display one validation message per invalid field.
 - **REQ-08 — Reject scientific and signed notation:** IF a numeric input contains exponent notation, leading plus signs, or misplaced commas, THEN the Application Layer shall reject the value.
-- **REQ-09 — Fractional weekly hours:** The Application Layer shall accept weekly working hours from 0.01 to 168 with at most two decimal places.
-- **REQ-10 — Fractional weekly days:** The Application Layer shall accept weekly working days from 0.01 to 7 with at most two decimal places.
+- **REQ-09 — Fractional weekly hours:** The Application Layer shall accept weekly working hours from 1 to 168 with at most two decimal places.
+- **REQ-10 — Fractional weekly days:** The Application Layer shall accept weekly working days from 1 to 7 with at most two decimal places.
 - **REQ-11 — Decimal input controls:** The Web Service shall render hours and days fields with decimal input mode and fixed-width GOV.UK input classes.
 - **REQ-12 — Canonical decimal formatting:** The Application Layer shall format stored hours, days, and whole-pound salaries without insignificant trailing decimal zeros.
 - **REQ-27 — GOV.UK service navigation:** The Web Service shall render the GOV.UK service navigation header displaying the service name on every page.

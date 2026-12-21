@@ -82,8 +82,8 @@ flowchart TD
     Start["/ (Start page)"] -->|Start now clears cookies| Salary["/salary"]
     Salary -->|Invalid input| SalaryErr["/salary (Error summary + inline errors)"]
     SalaryErr -->|Valid submit| Salary
-    Salary -->|Day| Days["/days (0.01–7, 2dp)"]
-    Salary -->|Hour| Hours["/hours (0.01–168, 2dp)"]
+    Salary -->|Day| Days["/days (1–7, 2dp)"]
+    Salary -->|Hour| Hours["/hours (1–168, 2dp)"]
     Salary -->|Year / Month / 4 weeks / Week| Pension["/state-pension"]
     Days -->|Valid submit| Pension
     Hours -->|Valid submit| Pension
@@ -127,8 +127,8 @@ flowchart TD
 | Empty or invalid form submit on any question page | Re-render HTTP 200 with GOV.UK error summary, inline errors, `aria-describedby`, `Error: ` title prefix, and plain British-English copy; never emit duplicate messages for one field | `REQ-01`–`REQ-05`, `REQ-07` |
 | Salary input with `£` or thousand commas (`£32,768.64`, `50,000`) | Strip leading `£` and valid thousand-separator commas before numeric parsing; accept `0.01` to `9999999.99` with up to 2dp | `REQ-06` |
 | Salary input with `1e2`, `+100`, `1,2.5`, or `100.000` | Reject as invalid with one plain British-English validation error; never bind scientific or signed notation | `REQ-07`, `REQ-08` |
-| Fractional hours (`/hours`) | Accept `0.01` to `168` with up to 2dp; reject `<= 0`, `> 168`, or `> 2dp` (see `ASM-1`) | `REQ-09`, `REQ-11` |
-| Fractional days (`/days`) | Accept `0.01` to `7` with up to 2dp; reject `<= 0`, `> 7`, or `> 2dp` (see `ASM-2`) | `REQ-10`, `REQ-11` |
+| Fractional hours (`/hours`) | Accept `1` to `168` with up to 2dp; reject `< 1`, `> 168`, or `> 2dp` (see `ASM-1`) | `REQ-09`, `REQ-11` |
+| Fractional days (`/days`) | Accept `1` to `7` with up to 2dp; reject `< 1`, `> 7`, or `> 2dp` (see `ASM-2`) | `REQ-10`, `REQ-11` |
 | Canonical display formatting | Strip `.00` on whole-pound salaries (`£50,000 a year`) and trim insignificant trailing fractional zeros on hours/days (`37.5`, `40`, `3.5`; see `ASM-3`) | `REQ-12`, `REQ-20` |
 | Period switch on `/salary` | Switching to `Day` evicts `HowManyHoursWorked`; switching to `Hour` evicts `HowManyDaysWorked`; switching to any other period evicts both | `REQ-20` |
 | `POST /check-answers` | Form removed; `CheckAnswers` has no active `<form method="post">` or submit button until calculation results exist (owner decision) | `REQ-13` |
@@ -153,8 +153,8 @@ flowchart TD
 - **REQ-06 — Salary parsing and bounds:** The Application Layer shall accept gross salary values from £0.01 to £9,999,999.99 with optional pound signs, thousand commas, and two decimal places.
 - **REQ-07 — Single error per invalid field:** IF a user submits non-numeric or malformed input, THEN the Web Service shall display one validation message per invalid field.
 - **REQ-08 — Reject scientific and signed notation:** IF a numeric input contains exponent notation, leading plus signs, or misplaced commas, THEN the Application Layer shall reject the value.
-- **REQ-09 — Fractional weekly hours:** The Application Layer shall accept weekly working hours from 0.01 to 168 with at most two decimal places.
-- **REQ-10 — Fractional weekly days:** The Application Layer shall accept weekly working days from 0.01 to 7 with at most two decimal places.
+- **REQ-09 — Fractional weekly hours:** The Application Layer shall accept weekly working hours from 1 to 168 with at most two decimal places.
+- **REQ-10 — Fractional weekly days:** The Application Layer shall accept weekly working days from 1 to 7 with at most two decimal places.
 - **REQ-11 — Decimal input controls:** The Web Service shall render hours and days fields with decimal input mode and fixed-width GOV.UK input classes.
 - **REQ-12 — Canonical decimal formatting:** The Application Layer shall format stored hours, days, and whole-pound salaries without insignificant trailing decimal zeros.
 
@@ -234,7 +234,7 @@ One ordered shared-code lane of three cohesive, end-to-end verifiable vertical s
 
 | Slice | Title | One-line outcome | Journeys delivered | OKRs moved |
 | --- | --- | --- | --- | --- |
-| **S1** | Accessible validation, fractional inputs, and GOV.UK navigation shell | Users get accessible GOV.UK error summaries, inline errors, British-English copy, fractional hours/days (`0.01–168`, `0.01–7`), service navigation, back links, and compliant titles verified by 8-project Axe tests. | `UJ-1` (full), `UJ-2` (Beat 1) | `OKR-1` → Excellent |
+| **S1** | Accessible validation, fractional inputs, and GOV.UK navigation shell | Users get accessible GOV.UK error summaries, inline errors, British-English copy, fractional hours/days (`1–168`, `1–7`), service navigation, back links, and compliant titles verified by 8-project Axe tests. | `UJ-1` (full), `UJ-2` (Beat 1) | `OKR-1` → Excellent |
 | **S2** | Clean journey boundaries, session reset, Check Answers cleanup, and error pages | Application layer owns typed `JourneyState`, formatting, eviction, and `JourneyStage` validators; `Start now` resets cookies; `CheckAnswers` drops broken POST/dead links; GOV.UK `400`/`404`/`405`/`500` pages work with unit-tested `JourneyFilter`, >=80% Stryker, and full Playwright journey coverage. | `UJ-2` (Beats 2–3), `UJ-3` (Beats 1–3) | `OKR-2` → Excellent |
 | **S3** | HTTP, cookie, Data Protection, and container security hardening | Service enforces nonce-based CSP, security headers, `no-store` caching, 16 KB payload caps, scoped proxy trust, `__Host-` cookies, HTTPS redirect + 365-day HSTS, 60-min absolute lifetime, `SetApplicationName` + `ModuleVersionId`, and hardened non-root Caddy/Docker defaults verified across all 8 Playwright projects. | `UJ-3` (Beats 2–4) | `OKR-3` → Excellent |
 
@@ -271,8 +271,8 @@ Zero requirements, OKR measurements, or invariants are uncovered.
 
 Standing product defaults settled during headless authoring (override before implementation if desired):
 
-- **ASM-1 (`/hours` bounds — `REQ-09`, Rules):** Weekly working hours accept `0.01` to `168` at up to 2 decimal places, supporting decimal-hour UK PAYE timesheets while rejecting zero, negative, and `>2dp` values.
-- **ASM-2 (`/days` bounds — `REQ-10`, Rules):** Weekly working days accept `0.01` to `7` at up to 2 decimal places, supporting half-day (`0.5`) and quarter-day (`0.25`) patterns without arbitrary step rejection.
+- **ASM-1 (`/hours` bounds — `REQ-09`, Rules):** Weekly working hours accept `1` to `168` at up to 2 decimal places, supporting decimal-hour UK PAYE timesheets while rejecting values below `1`, above `168`, and `>2dp` values.
+- **ASM-2 (`/days` bounds — `REQ-10`, Rules):** Weekly working days accept `1` to `7` at up to 2 decimal places, supporting fractional multi-day patterns (e.g. `3.5`) while rejecting values below `1`, above `7`, and `>2dp` values.
 - **ASM-3 (Canonical display formatting — `REQ-12`, Rules):** Stored hours and days trim insignificant trailing fractional zeros (`37.50` → `37.5`, `40.00` → `40`), matching whole-pound `.00` stripping on salary display.
 - **ASM-4 (`CheckAnswers` optional rows — `REQ-14`, Rules):** Retain the five optional summary rows (`Tax code: 1257L`, others `Not provided`) using `govuk-summary-list__row--no-actions` with zero action links rather than hiding the section, preserving visual continuity with planned optional journeys while removing dead `href="#"` links.
 - **ASM-5 (Absolute cookie lifetime cap — `REQ-35`, Rules):** Enforce a 60-minute absolute cookie lifetime cap alongside the existing 10-minute sliding idle timeout.

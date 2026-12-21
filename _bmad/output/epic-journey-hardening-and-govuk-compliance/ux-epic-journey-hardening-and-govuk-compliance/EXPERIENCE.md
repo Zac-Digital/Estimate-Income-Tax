@@ -47,8 +47,8 @@ Single-question-per-page linear GOV.UK service under service name **`Estimate yo
 | --- | --- | --- | --- | --- |
 | **Start page (`Index`)** | `/` | Direct URL, Service Navigation link, error page links, `/salary` Back link | Introduce service (retaining *Lorem ipsum* copy per owner decision) and start a fresh journey by clearing prior cookies | `REQ-15`, `REQ-16`, `REQ-27`, `REQ-28`, `REQ-30`, `REQ-37` |
 | **Gross salary (`Salary`)** | `/salary` | Start page `Start now`, `/days` or `/hours` or `/state-pension` Back link, `/check-answers` Change link | Capture gross pay amount (`£0.01`–`£9,999,999.99`, up to 2 d.p.) and pay period (6 radio options) | `REQ-01`–`REQ-08`, `REQ-12`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
-| **Days worked (`HowManyDaysWorked`)** | `/days` | `/salary` (`Daily`), `/state-pension` Back link, `/check-answers` Change link | Capture fractional weekly days worked (`0.01`–`7`, up to 2 d.p.) | `REQ-01`–`REQ-04`, `REQ-07`, `REQ-08`, `REQ-10`–`REQ-12`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
-| **Hours worked (`HowManyHoursWorked`)** | `/hours` | `/salary` (`Hourly`), `/state-pension` Back link, `/check-answers` Change link | Capture fractional weekly hours worked (`0.01`–`168`, up to 2 d.p.) | `REQ-01`–`REQ-04`, `REQ-07`–`REQ-09`, `REQ-11`, `REQ-12`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
+| **Days worked (`HowManyDaysWorked`)** | `/days` | `/salary` (`Daily`), `/state-pension` Back link, `/check-answers` Change link | Capture fractional weekly days worked (`1`–`7`, up to 2 d.p.) | `REQ-01`–`REQ-04`, `REQ-07`, `REQ-08`, `REQ-10`–`REQ-12`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
+| **Hours worked (`HowManyHoursWorked`)** | `/hours` | `/salary` (`Hourly`), `/state-pension` Back link, `/check-answers` Change link | Capture fractional weekly hours worked (`1`–`168`, up to 2 d.p.) | `REQ-01`–`REQ-04`, `REQ-07`–`REQ-09`, `REQ-11`, `REQ-12`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
 | **State Pension (`StatePension`)** | `/state-pension` | `/salary` (non-daily/hourly), `/days`, `/hours`, `/check-answers` Back or Change link | Capture whether user is over State Pension age (`Yes` / `No`) | `REQ-01`–`REQ-05`, `REQ-07`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
 | **Check your answers (`CheckAnswers`)** | `/check-answers` | `/state-pension` submit, Change fast-forward | Review entered answers, jump to Change any core answer, and view 5 read-only optional defaults without a `<form>` or dead links | `REQ-12`–`REQ-14`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
 | **Error pages (`400`, `404`, `405`, `500`)** | Re-executed error handler | Unknown URL (`404`), bad request/antiforgery (`400`), disallowed method (`405`), unhandled exception (`500`) | Present branded GOV.UK error guidance and recovery link to `/` without triggering journey redirection | `REQ-17`, `REQ-18`, `REQ-19`, `REQ-27`, `REQ-28`, `REQ-30`, `REQ-37` |
@@ -74,8 +74,8 @@ flowchart TD
     Start["/ (Start page)"] -->|"Start now (clears cookies)"| Salary["/salary"]
     Salary -->|"Invalid POST"| SalaryErr["/salary (Error summary + inline errors)"]
     SalaryErr -->|"Valid POST"| Salary
-    Salary -->|"Daily"| Days["/days (0.01-7, 2dp)"]
-    Salary -->|"Hourly"| Hours["/hours (0.01-168, 2dp)"]
+    Salary -->|"Daily"| Days["/days (1-7, 2dp)"]
+    Salary -->|"Hourly"| Hours["/hours (1-168, 2dp)"]
     Salary -->|"Yearly / Monthly / 4 weeks / Weekly"| Pension["/state-pension"]
     Days -->|"Invalid POST"| DaysErr["/days (Error summary + inline error)"]
     DaysErr -->|"Valid POST"| Pension
@@ -106,7 +106,7 @@ Covers: GOV.UK error summary (`REQ-01`), inline field errors (`REQ-02`), error t
 7. On `/state-pension`, Priya sees a `Back` link to `/hours`, selects `No`, and submits.
 8. **Climax:** `/check-answers` renders `£18.50 an hour`, `37.5` (trailing zero trimmed), and `No`, followed by the five read-only optional rows (`Tax code: 1257L`, four `Not provided`) with zero dead links and no broken submit form.
 
-**Failure branch:** If Priya enters `180` on `/hours`, the Web Service re-renders `/hours` with `Error: ` in `<title>`, preserves `"180"` in the input, focuses the error summary linking to `#hours-worked`, and displays `"Hours worked a week must be between 0.01 and 168"`.
+**Failure branch:** If Priya enters `180` on `/hours`, the Web Service re-renders `/hours` with `Error: ` in `<title>`, preserves `"180"` in the input, focuses the error summary linking to `#hours-worked`, and displays `"Hours worked a week must be between 1 and 168"`.
 
 ### Flow 2 — Change pay period from Check your answers and restart cleanly (Gareth, contractor)
 
@@ -318,11 +318,11 @@ Validation evaluates rules in precedence order **(1) Missing → (2) Non-numeric
 | `/days` — `DaysWorked` | `#days-worked` | Missing / blank / whitespace-only | `Enter how many days a week you usually work` |
 | `/days` — `DaysWorked` | `#days-worked` | Non-numeric or malformed (`abc`, `1e1`, `+3`, `3,5`) | `Days worked a week must be a number, like 5 or 3.5` |
 | `/days` — `DaysWorked` | `#days-worked` | More than 2 decimal places (e.g. `3.555`, `5.000`) | `Days worked a week must have 2 decimal places or fewer, like 3.5` |
-| `/days` — `DaysWorked` | `#days-worked` | Out of range (`< 0.01` or `> 7`, including `0` and negatives) | `Days worked a week must be between 0.01 and 7` |
+| `/days` — `DaysWorked` | `#days-worked` | Out of range (`< 1` or `> 7`, including `0` and negatives) | `Days worked a week must be between 1 and 7` |
 | `/hours` — `HoursWorked` | `#hours-worked` | Missing / blank / whitespace-only | `Enter how many hours a week you usually work` |
 | `/hours` — `HoursWorked` | `#hours-worked` | Non-numeric or malformed (`abc`, `4e1`, `+40`, `37,5`) | `Hours worked a week must be a number, like 40 or 37.5` |
 | `/hours` — `HoursWorked` | `#hours-worked` | More than 2 decimal places (e.g. `37.555`, `40.000`) | `Hours worked a week must have 2 decimal places or fewer, like 37.5` |
-| `/hours` — `HoursWorked` | `#hours-worked` | Out of range (`< 0.01` or `> 168`, including `0` and negatives) | `Hours worked a week must be between 0.01 and 168` |
+| `/hours` — `HoursWorked` | `#hours-worked` | Out of range (`< 1` or `> 168`, including `0` and negatives) | `Hours worked a week must be between 1 and 168` |
 | `/state-pension` — `Pensioner` | `#pensioner` | Missing / unselected / invalid value | `Select yes if you are over the State Pension age` |
 
 ### Updated hints and Check your answers copy

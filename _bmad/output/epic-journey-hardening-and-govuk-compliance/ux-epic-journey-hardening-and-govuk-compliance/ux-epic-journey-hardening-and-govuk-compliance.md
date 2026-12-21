@@ -47,7 +47,7 @@ Preserved verbatim from [the epic brief](../epic-journey-hardening-and-govuk-com
 | OKR-3 | HTTP, cookie, and container security posture | No CSP/security headers, 28.6 MiB body cap, full RFC 1918 proxy trust, root Caddy on `0.0.0.0` | Nonce-based CSP, core security headers, `Cache-Control: no-store`, 16 KB body/form caps, scoped proxy trust, `__Host-` cookies | Strong HSTS, HTTPS redirection, absolute cookie lifetime cap, `SetApplicationName`, and container `cap_drop`/`no-new-privileges`/`127.0.0.1` bind | All hardening checks verified by automated Playwright header/limit assertions across 8 projects | Automated functional header/security tests & container stack run |
 
 - **Invariants (`INV-1`–`INV-5`):** Preserved verbatim in [`EXPERIENCE.md#shared-nouns-and-invariants`](./EXPERIENCE.md#shared-nouns-and-invariants).
-- **Owner decisions (2026-12-21):** (1) Keep *Lorem ipsum* placeholder copy on `Index.cshtml`; (2) support fractional values on `/hours` (`0.01`–`168`, up to 2 d.p.) and `/days` (`0.01`–`7`, up to 2 d.p.) with `inputmode="decimal"`; (3) remove `<form method="post">` from `CheckAnswers.cshtml` and retain the 5 optional rows with `govuk-summary-list__row--no-actions` (zero `href="#"` links).
+- **Owner decisions (2026-12-21):** (1) Keep *Lorem ipsum* placeholder copy on `Index.cshtml`; (2) support fractional values on `/hours` (`1`–`168`, up to 2 d.p.) and `/days` (`1`–`7`, up to 2 d.p.) with `inputmode="decimal"`; (3) remove `<form method="post">` from `CheckAnswers.cshtml` and retain the 5 optional rows with `govuk-summary-list__row--no-actions` (zero `href="#"` links).
 
 ## Screens and IA
 
@@ -57,8 +57,8 @@ All seven user-facing surfaces map to [`EXPERIENCE.md#information-architecture`]
 | --- | --- | --- | --- |
 | Start page (`/`) | Direct entry, Service Navigation, error pages, `/salary` Back link | Retain *Lorem ipsum* intro; start fresh journey clearing prior cookies | `REQ-15`, `REQ-16`, `REQ-27`, `REQ-28`, `REQ-30`, `REQ-37` |
 | Gross salary (`/salary`) | `/` Start now, `/days` / `/hours` / `/state-pension` Back, `/check-answers` Change | Enter gross pay (`£0.01`–`£9,999,999.99`, 2 d.p.) and pay period | `REQ-01`–`REQ-08`, `REQ-12`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
-| Days worked (`/days`) | `/salary` (`Daily`), `/state-pension` Back, `/check-answers` Change | Enter fractional weekly days (`0.01`–`7`, 2 d.p.) | `REQ-01`–`REQ-04`, `REQ-07`, `REQ-08`, `REQ-10`–`REQ-12`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
-| Hours worked (`/hours`) | `/salary` (`Hourly`), `/state-pension` Back, `/check-answers` Change | Enter fractional weekly hours (`0.01`–`168`, 2 d.p.) | `REQ-01`–`REQ-04`, `REQ-07`–`REQ-09`, `REQ-11`, `REQ-12`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
+| Days worked (`/days`) | `/salary` (`Daily`), `/state-pension` Back, `/check-answers` Change | Enter fractional weekly days (`1`–`7`, 2 d.p.) | `REQ-01`–`REQ-04`, `REQ-07`, `REQ-08`, `REQ-10`–`REQ-12`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
+| Hours worked (`/hours`) | `/salary` (`Hourly`), `/state-pension` Back, `/check-answers` Change | Enter fractional weekly hours (`1`–`168`, 2 d.p.) | `REQ-01`–`REQ-04`, `REQ-07`–`REQ-09`, `REQ-11`, `REQ-12`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
 | State Pension (`/state-pension`) | `/salary`, `/days`, `/hours`, `/check-answers` Back or Change | Answer `Yes` or `No` to State Pension age | `REQ-01`–`REQ-05`, `REQ-07`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
 | Check your answers (`/check-answers`) | `/state-pension`, Change fast-forward | Review answers, Change core fields, show 5 read-only optional rows (no `<form>`) | `REQ-12`–`REQ-14`, `REQ-27`–`REQ-30`, `REQ-37`, `REQ-39` |
 | Error pages (`400`, `404`, `405`, `500`) | Unknown URL, bad request, disallowed method, unhandled fault | Branded GOV.UK error guidance and link to `/` bypassing `JourneyFilter` | `REQ-17`–`REQ-19`, `REQ-27`, `REQ-28`, `REQ-30`, `REQ-37` |

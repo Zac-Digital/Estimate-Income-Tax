@@ -162,8 +162,8 @@ All regexes use compile-time `[GeneratedRegex(..., RegexOptions.CultureInvariant
 | --- | --- | --- | --- |
 | `TryParseSalaryAmount` | `^(?:(?<neg>-)?£?\|£(?<neg>-)?)(?:\d{1,3}(?:,\d{3})+\|\d+)(?:\.(?<frac>\d+))?$` | `0.01m` to `9_999_999.99m` (<= 2 d.p.) | Rejects `1e2`, `+100`, `1,2.5`, `££10`, `.5`, `100.`; strips optional `£` and valid thousand commas; decimal overflow routes to rule (4) (`<= 0` message if `neg` matched, else `> 9,999,999.99` message). |
 | `TryParseSalaryPeriod` | Explicit `switch` over `nameof(SalaryPeriod.Year)`..`nameof(SalaryPeriod.Hour)` | Six `SalaryPeriod` members | Rejects blank, numeric strings (`"0"`), mixed-case variants, and unknown values (`REQ-04`). |
-| `TryParseDaysWorked` | `^-?\d+(?:\.(?<frac>\d+))?$` | `0.01m` to `7m` (<= 2 d.p.) | Rejects commas (`3,5`), `1e1`, `+3`, `> 2 d.p.`; negative or `0` or `> 7` routes to rule (4). |
-| `TryParseHoursWorked` | `^-?\d+(?:\.(?<frac>\d+))?$` | `0.01m` to `168m` (<= 2 d.p.) | Rejects commas (`37,5`), `4e1`, `+40`, `> 2 d.p.`; negative or `0` or `> 168` routes to rule (4). |
+| `TryParseDaysWorked` | `^-?[0-9]+(?:\.(?<frac>[0-9]+))?$` | `1m` to `7m` (<= 2 d.p.) | Rejects commas (`3,5`), `1e1`, `+3`, `> 2 d.p.`; `< 1` or `> 7` routes to rule (4). |
+| `TryParseHoursWorked` | `^-?[0-9]+(?:\.(?<frac>[0-9]+))?$` | `1m` to `168m` (<= 2 d.p.) | Rejects commas (`37,5`), `4e1`, `+40`, `> 2 d.p.`; `< 1` or `> 168` routes to rule (4). |
 | `TryParseStatePension` | `"true"` / `"false"` (`StringComparison.OrdinalIgnoreCase`) | `true` / `false` | Rejects blank or any non-boolean token. |
 
 #### `CheckAnswersSummary` DTO (`IncomeTax.Application.Journey`)
@@ -187,11 +187,12 @@ public sealed record CheckAnswersSummary(
 | --- | --- | --- | --- | --- | --- |
 | `/` | `Pages/Index.cshtml` | `GET`, `HEAD` | Always valid | None | `Start now` `<a href="/start">` anchor; retains *Lorem ipsum* copy (`REQ-15`). |
 | `/start` | Minimal endpoint (`MapMethods`) | `GET`, `HEAD` | Bypassed (non-Razor) | N/A | Calls `CookieService.Clear()`, emits `Cache-Control: no-store`, redirects `302` to `/salary` (`AD-5`). |
-| `/salary` | `Pages/Salary.cshtml` | `GET`, `HEAD`, `POST` | Always valid | `/` or `/check-answers` (`?from=check-answers`) | Binds raw `string? Amount`, `string? Period`, `[BindProperty(SupportsGet = true)] string? From`; delegates to `JourneyInputParser` + `JourneyWorkflow`. |
-| `/days` | `Pages/HowManyDaysWorked.cshtml` | `GET`, `HEAD`, `POST` | Requires `Period == Day` | `/salary` or `/check-answers` (`?from=check-answers`) | Binds raw `string? DaysWorked`; delegates to `JourneyInputParser` + `JourneyWorkflow`. |
-| `/hours` | `Pages/HowManyHoursWorked.cshtml` | `GET`, `HEAD`, `POST` | Requires `Period == Hour` | `/salary` or `/check-answers` (`?from=check-answers`) | Binds raw `string? HoursWorked`; delegates to `JourneyInputParser` + `JourneyWorkflow`. |
-| `/state-pension` | `Pages/StatePension.cshtml` | `GET`, `HEAD`, `POST` | Requires valid pre-pension state | `/days`, `/hours`, `/salary`, or `/check-answers` (`?from=check-answers`) | Binds raw `string? Pensioner`; delegates to `JourneyInputParser` + `JourneyWorkflow`. |
-| `/check-answers` | `Pages/CheckAnswers.cshtml` | `GET`, `HEAD` (`POST` removed) | Requires complete state | `/state-pension` | Renders `CheckAnswersSummary`; Change links emit `?from=check-answers`; zero `<form>` and zero `href="#"` (`REQ-13`, `REQ-14`). |
+| `/salary` | `Pages/Salary.cshtml` | `GET`, `HEAD`, `POST` | Always valid | `/` or `/check-answers` (cookie-backed Change mode) | Binds raw `string? Amount`, `string? Period`; delegates to `JourneyInputParser` + `JourneyWorkflow`. Clean URL with zero query parameters. |
+| `/days` | `Pages/HowManyDaysWorked.cshtml` | `GET`, `HEAD`, `POST` | Requires `Period == Day` | `/salary` or `/check-answers` (cookie-backed Change mode) | Binds raw `string? DaysWorked`; delegates to `JourneyInputParser` + `JourneyWorkflow`. Clean URL with zero query parameters. |
+| `/hours` | `Pages/HowManyHoursWorked.cshtml` | `GET`, `HEAD`, `POST` | Requires `Period == Hour` | `/salary` or `/check-answers` (cookie-backed Change mode) | Binds raw `string? HoursWorked`; delegates to `JourneyInputParser` + `JourneyWorkflow`. Clean URL with zero query parameters. |
+| `/state-pension` | `Pages/StatePension.cshtml` | `GET`, `HEAD`, `POST` | Requires valid pre-pension state | `/days`, `/hours`, `/salary`, or `/check-answers` (cookie-backed Change mode) | Binds raw `string? Pensioner`; delegates to `JourneyInputParser` + `JourneyWorkflow`. Clean URL with zero query parameters. |
+| `/check-answers` | `Pages/CheckAnswers.cshtml` | `GET`, `HEAD` (`POST` removed) | Requires complete state | `/state-pension` | Renders `CheckAnswersSummary`; Change links target `/check-answers/change/{stage}` which records return stage in the encrypted cookie and `302` redirects to the clean target URL; zero `<form>` and zero `href="#"` (`REQ-13`, `REQ-14`). |
+| `/check-answers/change/{stage}` | Minimal endpoint (`MapGet`) | `GET` | Validated by `JourneyBackLinkResolver.BeginChange` | N/A | Validates complete journey and stage eligibility, records `ReturnToCheckAnswersStage` in the encrypted cookie, emits `Cache-Control: no-store`, and `302` redirects to the clean target route (`/salary`, `/days`, `/hours`, `/state-pension`); returns `404` for unknown stages (`AD-5`). |
 | `/error/{statusCode:int?}` | `Pages/Error.cshtml` | Re-executed (`GET`/`HEAD`) | Bypassed (`TryResolveStage == false`) | None | `[IgnoreAntiforgeryToken]`; renders GOV.UK `400`, `404`, `405`, or `500` copy (`EXPERIENCE.md`), defaulting unknown codes to `500` (`AD-9`). |
 
 *(Note: `JourneyFilter.OnAuthorization` enforces per-page allowed methods before antiforgery: `GET, HEAD` on `Index`, `CheckAnswers`, and direct non-journey pages; `GET, HEAD, POST` on the four question pages. Disallowed verbs return `405 Method Not Allowed` with the matching `Allow` header, blocking raw `POST /check-answers` from rendering blank `200` HTML.)*
@@ -333,11 +334,11 @@ stateDiagram-v2
     StatePension --> StatePension: Invalid POST (200 + Error summary)
     StatePension --> CheckAnswers: Valid POST
 
-    CheckAnswers --> Salary: Change (?from=check-answers -> Back=/check-answers)
-    CheckAnswers --> Days: Change (?from=check-answers -> Back=/check-answers)
-    CheckAnswers --> Hours: Change (?from=check-answers -> Back=/check-answers)
-    CheckAnswers --> StatePension: Change (?from=check-answers -> Back=/check-answers)
-    CheckAnswers --> StatePension: Back link (no ?from -> linear Back chain)
+    CheckAnswers --> Salary: Change (/check-answers/change/salary -> 302 /salary, Back=/check-answers)
+    CheckAnswers --> Days: Change (/check-answers/change/days -> 302 /days, Back=/check-answers)
+    CheckAnswers --> Hours: Change (/check-answers/change/hours -> 302 /hours, Back=/check-answers)
+    CheckAnswers --> StatePension: Change (/check-answers/change/state-pension -> 302 /state-pension, Back=/check-answers)
+    CheckAnswers --> StatePension: Back link (linear Back chain)
 ```
 
 ### 3. `CookieService` fail-closed read, write, and clear lifecycle
@@ -407,7 +408,7 @@ flowchart TD
 
 - **Binds:** `Program.cs`, `Index.cshtml`, `CheckAnswers.cshtml`, all question PageModels, and `JourneyBackLinkResolver` (settles `UX-OQ-1` and `UX-OQ-2`).
 - **Prevents:** Stale cookies skipping steps on `Start now`, broken `POST /check-answers`, dead `href="#"` links, JavaScript back buttons, Back-link loops, and open redirects.
-- **Rule:** `Program.cs` maps `GET` and `HEAD /start` to call `CookieService.Clear()`, emit `Cache-Control: no-store`, and redirect `302` to `/salary`. `Index.cshtml` links `Start now` to `/start`. `CheckAnswers.cshtml` omits `<form method="post">` and renders the five optional rows with `govuk-summary-list__row--no-actions` and zero links. `CheckAnswers` Change links pass `?from=check-answers`, preserved across invalid `POST` re-renders. `JourneyBackLinkResolver.Resolve` returns `JourneyStage.CheckAnswers` only when that flag is present and `JourneyStateRules.TryValidateComplete` holds.
+- **Rule:** `Program.cs` maps `GET` and `HEAD /start` to call `CookieService.Clear()`, emit `Cache-Control: no-store`, and redirect `302` to `/salary`. `Index.cshtml` links `Start now` to `/start`. `CheckAnswers.cshtml` omits `<form method="post">` and renders the five optional rows with `govuk-summary-list__row--no-actions` and zero links. `CheckAnswers` Change links target `GET /check-answers/change/{stage}` (`salary`, `days`, `hours`, `state-pension`), which validates journey completeness and stage eligibility, records `ReturnToCheckAnswersStage` in the encrypted journey cookie, emits `Cache-Control: no-store`, and `302` redirects to the clean target route with no query parameters. `JourneyBackLinkResolver.Resolve` returns `JourneyStage.CheckAnswers` only when `ReturnToCheckAnswersStage` matches the current stage and `JourneyStateRules.TryValidateComplete` holds; invalid `POST` re-renders preserve the cookie flag, while successful updates or navigating away clear it.
 - **Why:** Satisfies owner decisions (`REQ-13`–`REQ-16`), eliminates JS dependency (`INV-2`), prevents `/check-answers` Back loops, and blocks open redirects (`REQ-29`).
 
 ### AD-6 — Fail-closed CookieService with absolute lifetime cap and per-deployment invalidation `[ADOPTED]`
