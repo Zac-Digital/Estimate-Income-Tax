@@ -29,7 +29,7 @@ public sealed class StatePension(
             _ => null
         };
 
-        BackLinkStage = backLinkResolver.ResolveForGet(JourneyStage.StatePension);
+        BackLinkStage = backLinkResolver.Resolve(JourneyStage.StatePension);
     }
 
     public IActionResult OnPost()

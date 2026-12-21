@@ -109,16 +109,10 @@ public sealed class CookieServiceTests
         InvalidOperationException getException = Assert.Throws<InvalidOperationException>(() => service.Get(JourneyStage.Salary));
         InvalidOperationException updateException = Assert.Throws<InvalidOperationException>(() => service.Update(JourneyStage.Salary, "£32,768 a year"));
         InvalidOperationException removeException = Assert.Throws<InvalidOperationException>(() => service.Remove(JourneyStage.Salary));
-        InvalidOperationException getReturnException = Assert.Throws<InvalidOperationException>(() => service.GetReturnToCheckAnswersStage());
-        InvalidOperationException setReturnException = Assert.Throws<InvalidOperationException>(() => service.SetReturnToCheckAnswersStage(JourneyStage.Salary));
-        InvalidOperationException clearReturnException = Assert.Throws<InvalidOperationException>(service.ClearReturnToCheckAnswersStage);
 
         Assert.Equal("No active HTTP context is available.", getException.Message);
         Assert.Equal("No active HTTP context is available.", updateException.Message);
         Assert.Equal("No active HTTP context is available.", removeException.Message);
-        Assert.Equal("No active HTTP context is available.", getReturnException.Message);
-        Assert.Equal("No active HTTP context is available.", setReturnException.Message);
-        Assert.Equal("No active HTTP context is available.", clearReturnException.Message);
     }
 
     [Theory]
@@ -351,94 +345,5 @@ public sealed class CookieServiceTests
 
         Assert.Null(service.Get(JourneyStage.Salary));
         AssertCookieDeleted(context.Response);
-    }
-
-    [Fact]
-    public void SetReturnToCheckAnswersStage_When_No_Journey_Values_Exist_Is_NoOp()
-    {
-        (CookieService service, DefaultHttpContext context) = CreateService();
-
-        service.SetReturnToCheckAnswersStage(JourneyStage.Salary);
-
-        Assert.Null(service.GetReturnToCheckAnswersStage());
-        Assert.Empty(context.Response.Headers.SetCookie.ToArray());
-    }
-
-    [Fact]
-    public void ReturnToCheckAnswersStage_Persists_Slides_Expiration_And_Clears_Correctly()
-    {
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
-        writeRequest.SetReturnToCheckAnswersStage(JourneyStage.Salary);
-        string initialCookie = ExtractCookieValue(writeContext.Response);
-
-        _time.Advance(TimeSpan.FromMinutes(9));
-        (CookieService readRequest, DefaultHttpContext readContext) = CreateService(requestCookieValue: initialCookie);
-        Assert.Equal(JourneyStage.Salary, readRequest.GetReturnToCheckAnswersStage());
-        string refreshedCookie = ExtractCookieValue(readContext.Response);
-
-        Assert.Equal(JourneyStage.Salary, readRequest.GetReturnToCheckAnswersStage());
-        Assert.Single(readContext.Response.Headers.SetCookie);
-        Assert.Equal(refreshedCookie, ExtractCookieValue(readContext.Response));
-
-        _time.Advance(TimeSpan.FromMinutes(9));
-        (CookieService clearRequest, DefaultHttpContext clearContext) = CreateService(requestCookieValue: refreshedCookie);
-        clearRequest.ClearReturnToCheckAnswersStage();
-        string clearedCookie = ExtractCookieValue(clearContext.Response);
-        Assert.Null(clearRequest.GetReturnToCheckAnswersStage());
-
-        (CookieService verifyRequest, DefaultHttpContext verifyContext) = CreateService(requestCookieValue: clearedCookie);
-        verifyRequest.ClearReturnToCheckAnswersStage();
-        Assert.Empty(verifyContext.Response.Headers.SetCookie.ToArray());
-        Assert.Null(verifyRequest.GetReturnToCheckAnswersStage());
-        Assert.Equal("£32,768 a year", verifyRequest.Get(JourneyStage.Salary));
-    }
-
-    [Fact]
-    public void Update_Clears_ReturnToCheckAnswersStage_Across_Requests()
-    {
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
-        writeRequest.SetReturnToCheckAnswersStage(JourneyStage.Salary);
-
-        (CookieService updateRequest, DefaultHttpContext updateContext) = CreateService(
-            requestCookieValue: ExtractCookieValue(writeContext.Response));
-        updateRequest.Update(JourneyStage.Salary, "£40,000 a year");
-
-        Assert.Null(updateRequest.GetReturnToCheckAnswersStage());
-        (CookieService verifyRequest, _) = CreateService(
-            requestCookieValue: ExtractCookieValue(updateContext.Response));
-        Assert.Null(verifyRequest.GetReturnToCheckAnswersStage());
-        Assert.Equal("£40,000 a year", verifyRequest.Get(JourneyStage.Salary));
-    }
-
-    [Fact]
-    public void Remove_Of_Last_Key_Clears_ReturnToCheckAnswersStage_In_Same_Request()
-    {
-        (CookieService request, DefaultHttpContext context) = CreateService();
-        request.Update(JourneyStage.Salary, "£32,768 a year");
-        request.SetReturnToCheckAnswersStage(JourneyStage.Salary);
-        request.Remove(JourneyStage.Salary);
-
-        Assert.Null(request.GetReturnToCheckAnswersStage());
-        AssertCookieDeleted(context.Response);
-    }
-
-    [Fact]
-    public void GetReturnToCheckAnswersStage_When_Payload_Has_Empty_Values_Returns_Null()
-    {
-        string emptyValuesCookie = _provider
-            .CreateProtector(ProtectorPurpose)
-            .Protect(JsonSerializer.Serialize(new
-            {
-                ExpiresAtUtc = _time.GetUtcNow().AddMinutes(10),
-                Values = new Dictionary<string, string>(),
-                ReturnToCheckAnswersStage = JourneyStage.Salary
-            }));
-
-        (CookieService service, DefaultHttpContext context) = CreateService(requestCookieValue: emptyValuesCookie);
-
-        Assert.Null(service.GetReturnToCheckAnswersStage());
-        Assert.Empty(context.Response.Headers.SetCookie.ToArray());
     }
 }

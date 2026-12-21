@@ -133,15 +133,13 @@ test.describe('Core End-To-End', () => {
             await page.getByTestId('change-gross-income').click();
             await expect(page).toHaveURL('/salary');
             await expect(page.getByTestId('amount')).toHaveValue('450');
-            await page.getByTestId('back-link').click();
-            await expect(page).toHaveURL('/check-answers');
 
+            await page.goto('/check-answers');
             await page.getByTestId('change-days-worked').click();
             await expect(page).toHaveURL('/days');
             await expect(page.getByTestId('days-worked')).toHaveValue('3.5');
-            await page.getByTestId('back-link').click();
-            await expect(page).toHaveURL('/check-answers');
 
+            await page.goto('/check-answers');
             await page.getByTestId('change-state-pension').click();
             await expect(page).toHaveURL('/state-pension');
             await expect(page.getByLabel('Yes')).toBeChecked();

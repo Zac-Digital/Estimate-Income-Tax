@@ -24,7 +24,6 @@ public sealed class CookieService
     private readonly string _cookieName;
 
     private Dictionary<string, string>? _state;
-    private JourneyStage? _returnToCheckAnswersStage;
     private bool _cookieWritten;
 
     public CookieService(
@@ -49,7 +48,6 @@ public sealed class CookieService
         HttpContext context = GetHttpContext();
         Dictionary<string, string> state = LoadState(context);
         state[stage.ToString()] = value;
-        _returnToCheckAnswersStage = null;
         WriteCookie(context, state);
     }
 
@@ -67,45 +65,6 @@ public sealed class CookieService
         return state.GetValueOrDefault(stage.ToString());
     }
 
-    public JourneyStage? GetReturnToCheckAnswersStage()
-    {
-        HttpContext context = GetHttpContext();
-        Dictionary<string, string> state = LoadState(context);
-
-        if (!_cookieWritten && state.Count > 0)
-        {
-            WriteCookie(context, state);
-        }
-
-        return _returnToCheckAnswersStage;
-    }
-
-    public void SetReturnToCheckAnswersStage(JourneyStage stage)
-    {
-        HttpContext context = GetHttpContext();
-        Dictionary<string, string> state = LoadState(context);
-        if (state.Count == 0)
-        {
-            return;
-        }
-
-        _returnToCheckAnswersStage = stage;
-        WriteCookie(context, state);
-    }
-
-    public void ClearReturnToCheckAnswersStage()
-    {
-        HttpContext context = GetHttpContext();
-        Dictionary<string, string> state = LoadState(context);
-        if (_returnToCheckAnswersStage is null)
-        {
-            return;
-        }
-
-        _returnToCheckAnswersStage = null;
-        WriteCookie(context, state);
-    }
-
     public void Remove(JourneyStage stage)
     {
         HttpContext context = GetHttpContext();
@@ -117,7 +76,6 @@ public sealed class CookieService
 
         if (state.Count == 0)
         {
-            _returnToCheckAnswersStage = null;
             DeleteCookie(context);
             return;
         }
@@ -140,7 +98,6 @@ public sealed class CookieService
         if (string.IsNullOrEmpty(rawCookie))
         {
             _state = new Dictionary<string, string>(StringComparer.Ordinal);
-            _returnToCheckAnswersStage = null;
             return _state;
         }
 
@@ -149,12 +106,10 @@ public sealed class CookieService
             // Clear tampered, malformed, or idle-expired cookies from the browser immediately.
             DeleteCookie(context);
             _state = new Dictionary<string, string>(StringComparer.Ordinal);
-            _returnToCheckAnswersStage = null;
             return _state;
         }
 
         _state = payload.Values;
-        _returnToCheckAnswersStage = _state.Count > 0 ? payload.ReturnToCheckAnswersStage : null;
         return _state;
     }
 
@@ -176,8 +131,7 @@ public sealed class CookieService
     private void WriteCookie(HttpContext context, Dictionary<string, string> state)
     {
         DateTimeOffset expiresAtUtc = _timeProvider.GetUtcNow().Add(_options.IdleTimeout);
-        string protectedValue = _protector.Protect(JsonSerializer.Serialize(
-            new JourneyCookiePayload(expiresAtUtc, state, _returnToCheckAnswersStage)));
+        string protectedValue = _protector.Protect(JsonSerializer.Serialize(new JourneyCookiePayload(expiresAtUtc, state)));
 
         // Response.Cookies.Append does not deduplicate, so strip any earlier header for this cookie from the same request.
         string prefix = $"{_cookieName}=";
@@ -193,8 +147,5 @@ public sealed class CookieService
     private void DeleteCookie(HttpContext context) =>
         context.Response.Cookies.Delete(_cookieName, _options.Cookie.Build(context));
 
-    private sealed record JourneyCookiePayload(
-        DateTimeOffset ExpiresAtUtc,
-        Dictionary<string, string> Values,
-        JourneyStage? ReturnToCheckAnswersStage = null);
+    private sealed record JourneyCookiePayload(DateTimeOffset ExpiresAtUtc, Dictionary<string, string> Values);
 }

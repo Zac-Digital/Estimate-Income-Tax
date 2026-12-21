@@ -28,7 +28,7 @@ public sealed class CheckAnswers(
         OverStatePensionAge = cookieService.Get(JourneyStage.StatePension);
         DaysWorkedPerWeek = cookieService.Get(JourneyStage.HowManyDaysWorked);
         HoursWorkedPerWeek = cookieService.Get(JourneyStage.HowManyHoursWorked);
-        BackLinkStage = backLinkResolver.ResolveForGet(JourneyStage.CheckAnswers);
+        BackLinkStage = backLinkResolver.Resolve(JourneyStage.CheckAnswers);
 
         return Page();
     }

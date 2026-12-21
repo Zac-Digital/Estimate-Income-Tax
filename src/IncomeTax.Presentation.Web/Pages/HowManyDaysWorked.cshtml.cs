@@ -29,7 +29,7 @@ public sealed class HowManyDaysWorked(
             DaysWorked = JourneyDisplayFormatter.FormatDecimalMeasure(parsedDaysWorked);
         }
 
-        BackLinkStage = backLinkResolver.ResolveForGet(JourneyStage.HowManyDaysWorked);
+        BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyDaysWorked);
     }
 
     public IActionResult OnPost()

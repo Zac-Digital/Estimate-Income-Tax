@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using IncomeTax.Application.Cookies;
 using IncomeTax.Application.Journey;
 using IncomeTax.Domain.Cookies;
-using IncomeTax.Domain.Journey;
 using IncomeTax.Presentation.Web.Filters;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -83,22 +82,6 @@ public static class Program
         app.UseRequestLocalization(localisationOptions);
         app.UseRouting();
         app.MapStaticAssets();
-        app.MapGet("/check-answers/change/{stage}", (
-            string stage,
-            JourneyBackLinkResolver backLinkResolver,
-            LinkGenerator linkGenerator,
-            HttpContext httpContext) =>
-        {
-            if (!JourneyBackLinkResolver.TryParseChangeStage(stage, out JourneyStage targetStage))
-            {
-                return Results.NotFound();
-            }
-
-            JourneyStage redirectStage = backLinkResolver.BeginChange(targetStage);
-            httpContext.Response.Headers.CacheControl = "no-store";
-            string redirectUrl = linkGenerator.GetPathByPage(httpContext, $"/{redirectStage}") ?? "/";
-            return Results.LocalRedirect(redirectUrl);
-        });
         app.MapRazorPages().WithStaticAssets();
 
         app.Run();

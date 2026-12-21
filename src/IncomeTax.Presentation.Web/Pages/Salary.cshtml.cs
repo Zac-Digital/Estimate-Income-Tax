@@ -35,7 +35,7 @@ public sealed class Salary(
         }
 
         Period = period;
-        BackLinkStage = backLinkResolver.ResolveForGet(JourneyStage.Salary);
+        BackLinkStage = backLinkResolver.Resolve(JourneyStage.Salary);
     }
 
     public IActionResult OnPost()

@@ -29,7 +29,7 @@ public sealed class HowManyHoursWorked(
             HoursWorked = JourneyDisplayFormatter.FormatDecimalMeasure(parsedHoursWorked);
         }
 
-        BackLinkStage = backLinkResolver.ResolveForGet(JourneyStage.HowManyHoursWorked);
+        BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyHoursWorked);
     }
 
     public IActionResult OnPost()
