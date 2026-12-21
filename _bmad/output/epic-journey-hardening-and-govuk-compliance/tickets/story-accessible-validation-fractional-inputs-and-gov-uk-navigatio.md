@@ -39,7 +39,7 @@ Users receive accessible GOV.UK error summaries, inline errors, plain British-En
 - **REQ-12 — Canonical decimal formatting:** The Application Layer shall format stored hours, days, and whole-pound salaries without insignificant trailing decimal zeros.
 - **REQ-27 — GOV.UK service navigation:** The Web Service shall render the GOV.UK service navigation header displaying the service name on every page.
 - **REQ-28 — Compliant HTML page titles:** The Web Service shall format every HTML page title as `"<Heading> - Estimate your Income Tax for the current year - GOV.UK"`.
-- **REQ-29 — Context-aware back links:** The Web Service shall render a GOV.UK back link on every question page returning to the prior step or Check your answers.
+- **REQ-29 — Linear server-computed back links:** The Web Service shall render a GOV.UK back link on every question and Check your answers page returning to the prior linear step.
 - **REQ-30 — GOV.UK v6 markup consistency:** The Web Service shall enforce GOV.UK v6 heading scales, sentence-case labels, single script initialisation, and absolute Open Graph image URLs.
 - **REQ-37 (OKR-1) — Accessibility verification gate:** The Functional Test Suite shall verify zero `wcag22aa` Axe violations on valid, invalid, and error-status pages across all eight browser projects.
 

@@ -107,7 +107,7 @@ flowchart TD
 
 - **Protagonist:** Gareth, a contractor who entered `£450` a day for `3.5` days a week and wants to check a `£55,000` annual figure, then start a fresh estimate for his partner.
 - **Start:** On `/check-answers`, Gareth activates `Change` beside `Gross income` (`REQ-21`).
-- **Beat 1 (Pre-population & Back link):** `/salary` opens pre-populated with `450` and `A day`, with a GOV.UK back link returning to `/check-answers` (`REQ-22`, `REQ-29`).
+- **Beat 1 (Pre-population & Back link):** `/salary` opens pre-populated with `450` and `A day` on a clean URL, with a linear GOV.UK back link returning to `/` (`REQ-22`, `REQ-29`).
 - **Beat 2 (Period switch & fast-forward):** Gareth enters `55,000` and selects `A year`. The Application Layer evicts stale `3.5` days, sees `StatePension` is already answered, and fast-forwards directly back to `/check-answers` displaying `£55,000 a year` with no days row (`REQ-06`, `REQ-12`, `REQ-20`, `REQ-21`, `REQ-39`).
 - **Beat 3 (Fresh restart):** Gareth navigates to `/` and clicks `Start now`. Existing journey cookies clear immediately so `/salary` loads blank and submitting advances normally through `/state-pension` rather than skipping to `/check-answers` (`REQ-15`, `REQ-16`).
 
@@ -182,7 +182,7 @@ flowchart TD
 
 - **REQ-27 — GOV.UK service navigation:** The Web Service shall render the GOV.UK service navigation header displaying the service name on every page.
 - **REQ-28 — Compliant HTML page titles:** The Web Service shall format every HTML page title as `"<Heading> - Estimate your Income Tax for the current year - GOV.UK"`.
-- **REQ-29 — Context-aware back links:** The Web Service shall render a GOV.UK back link on every question page returning to the prior step or Check your answers.
+- **REQ-29 — Linear server-computed back links:** The Web Service shall render a GOV.UK back link on every question and Check your answers page returning to the prior linear step.
 - **REQ-30 — GOV.UK v6 markup consistency:** The Web Service shall enforce GOV.UK v6 heading scales, sentence-case labels, single script initialisation, and absolute Open Graph image URLs.
 
 ### HTTP, cookie, Data Protection, and container security

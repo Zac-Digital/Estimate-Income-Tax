@@ -73,7 +73,7 @@ Users and maintainers exercise an accessible, GOV.UK-compliant income tax estima
 - **REQ-26 — Reject null cookie updates:** IF a caller passes a null value to update journey state, THEN the Cookie Service shall throw an `ArgumentNullException`.
 - **REQ-27 — GOV.UK service navigation:** The Web Service shall render the GOV.UK service navigation header displaying the service name on every page.
 - **REQ-28 — Compliant HTML page titles:** The Web Service shall format every HTML page title as `"<Heading> - Estimate your Income Tax for the current year - GOV.UK"`.
-- **REQ-29 — Context-aware back links:** The Web Service shall render a GOV.UK back link on every question page returning to the prior step or Check your answers.
+- **REQ-29 — Linear server-computed back links:** The Web Service shall render a GOV.UK back link on every question and Check your answers page returning to the prior linear step.
 - **REQ-30 — GOV.UK v6 markup consistency:** The Web Service shall enforce GOV.UK v6 heading scales, sentence-case labels, single script initialisation, and absolute Open Graph image URLs.
 - **REQ-31 — Nonce-based CSP and security headers:** The Web Service shall send nonce-based `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, and `Cache-Control: no-store` headers.
 - **REQ-32 — Request body and form limits:** IF a request exceeds 16 KB or 16 form fields of 256 bytes, THEN the Web Service shall reject the payload.
