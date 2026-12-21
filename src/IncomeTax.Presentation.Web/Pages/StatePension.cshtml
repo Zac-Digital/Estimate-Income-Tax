@@ -3,54 +3,45 @@
 
 @{
     ViewData["Title"] = "Are you over the State Pension age?";
-    string formGroupClass = Model.PensionerError is not null ? "govuk-form-group govuk-form-group--error" : "govuk-form-group";
-    string? fieldsetDescribedBy = Model.PensionerError is not null ? "pensioner-error" : null;
+    string? pensionerError = ViewData.ModelState[nameof(Model.Pensioner)]?.Errors.FirstOrDefault()?.ErrorMessage;
+    string formGroupClass = pensionerError is null ? "govuk-form-group" : "govuk-form-group govuk-form-group--error";
+    string? fieldsetDescribedBy = pensionerError is null ? null : "pensioner-error";
 }
 
-@section BeforeContent {
-    @await Html.PartialAsync("_BackLink", JourneyStage.Salary)
-}
-
-<div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
-        @await Html.PartialAsync("_ErrorSummary", Model.Errors)
-
-        <form method="post" novalidate>
-            <div class="@formGroupClass">
-                <fieldset class="govuk-fieldset" aria-describedby="@fieldsetDescribedBy">
-                    <legend class="govuk-fieldset__legend govuk-fieldset__legend--xl">
-                        <h1 class="govuk-fieldset__heading">
-                            Are you over the State Pension age?
-                        </h1>
-                    </legend>
-                    @if (Model.PensionerError is not null)
-                    {
-                        <p id="pensioner-error" class="govuk-error-message">
-                            <span class="govuk-visually-hidden">Error:</span> @Model.PensionerError
-                        </p>
-                    }
-                    <div class="govuk-radios" data-module="govuk-radios">
-                        <div class="govuk-radios__item">
-                            <input class="govuk-radios__input" id="pensioner" data-testid="pensioner-1" type="radio" value="true"
-                                   asp-for="Pensioner">
-                            <label class="govuk-label govuk-radios__label" for="pensioner">
-                                Yes
-                            </label>
-                        </div>
-                        <div class="govuk-radios__item">
-                            <input class="govuk-radios__input" id="pensioner-2" data-testid="pensioner-2" type="radio" value="false"
-                                   asp-for="Pensioner">
-                            <label class="govuk-label govuk-radios__label" for="pensioner-2">
-                                No
-                            </label>
-                        </div>
-                    </div>
-                </fieldset>
+<form method="post" novalidate>
+    <div class="@formGroupClass">
+        <fieldset class="govuk-fieldset" aria-describedby="@fieldsetDescribedBy">
+            <legend class="govuk-fieldset__legend govuk-fieldset__legend--xl">
+                <h1 class="govuk-fieldset__heading">
+                    Are you over the State Pension age?
+                </h1>
+            </legend>
+            @if (pensionerError is not null)
+            {
+                <p id="pensioner-error" class="govuk-error-message">
+                    <span class="govuk-visually-hidden">Error:</span> @pensionerError
+                </p>
+            }
+            <div class="govuk-radios" data-module="govuk-radios">
+                <div class="govuk-radios__item">
+                    <input class="govuk-radios__input" id="pensioner" data-testid="pensioner-1" type="radio" value="true"
+                           asp-for="Pensioner">
+                    <label class="govuk-label govuk-radios__label" for="pensioner">
+                        Yes
+                    </label>
+                </div>
+                <div class="govuk-radios__item">
+                    <input class="govuk-radios__input" id="pensioner-2" data-testid="pensioner-2" type="radio" value="false"
+                           asp-for="Pensioner">
+                    <label class="govuk-label govuk-radios__label" for="pensioner-2">
+                        No
+                    </label>
+                </div>
             </div>
-
-            <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="button">
-                Save and continue
-            </button>
-        </form>
+        </fieldset>
     </div>
-</div>
+
+    <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="button">
+        Save and continue
+    </button>
+</form>

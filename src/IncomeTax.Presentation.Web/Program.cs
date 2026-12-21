@@ -15,7 +15,12 @@ public static class Program
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddRazorPages()
-            .AddMvcOptions(options => options.Filters.Add<JourneyFilter>());
+            .AddMvcOptions(options =>
+            {
+                options.Filters.Add<JourneyFilter>();
+                options.ModelBindingMessageProvider.SetAttemptedValueIsInvalidAccessor(
+                    (_, fieldName) => $"{fieldName} must be a number");
+            });
 
         CookieSecurePolicy cookieSecurePolicy = builder.Environment.IsDevelopment()
             ? CookieSecurePolicy.SameAsRequest

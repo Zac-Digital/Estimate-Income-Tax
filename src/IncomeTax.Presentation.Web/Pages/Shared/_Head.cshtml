@@ -1,13 +1,10 @@
 ﻿@{
-    const string serviceName = "Estimate your Income Tax for the current year";
+    const string serviceName = "Estimate Income Tax";
     string? pageHeading = ViewData["Title"] as string;
     string baseTitle = string.IsNullOrWhiteSpace(pageHeading)
         ? $"{serviceName} - GOV.UK"
         : $"{pageHeading} - {serviceName} - GOV.UK";
     string fullTitle = ViewData.ModelState.IsValid ? baseTitle : $"Error: {baseTitle}";
-    string? openGraphImageUrl = !string.IsNullOrEmpty(Context.Request.Scheme) && Context.Request.Host.HasValue
-        ? $"{Context.Request.Scheme}://{Context.Request.Host.ToUriComponent()}{Context.Request.PathBase.ToUriComponent().TrimEnd('/')}/assets/images/govuk-opengraph-image.png"
-        : null;
 }
 <head>
     <meta charset="utf-8">
@@ -20,8 +17,5 @@
     <link rel="apple-touch-icon" href="/assets/images/govuk-icon-180.png">
     <link rel="manifest" href="/assets/manifest.json">
     <link rel="stylesheet" href="/css/application.css">
-    @if (openGraphImageUrl is not null)
-    {
-        <meta property="og:image" content="@openGraphImageUrl">
-    }
+    <meta property="og:image" content="/assets/images/govuk-opengraph-image.png">
 </head>

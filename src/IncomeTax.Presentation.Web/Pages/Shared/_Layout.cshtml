@@ -6,9 +6,14 @@
 <a href="#main-content" class="govuk-skip-link" data-module="govuk-skip-link">Skip to main content</a>
 @await Html.PartialAsync("_Header")
 <div class="govuk-width-container">
-    @await RenderSectionAsync("BeforeContent", required: false)
+    @await Component.InvokeAsync("BackLink")
     <main class="govuk-main-wrapper govuk-main-wrapper--auto-spacing" id="main-content">
-        @RenderBody()
+        <div class="govuk-grid-row">
+            <div class="govuk-grid-column-two-thirds">
+                @await Component.InvokeAsync("ErrorSummary")
+                @RenderBody()
+            </div>
+        </div>
     </main>
 </div>
 @await Html.PartialAsync("_Footer")

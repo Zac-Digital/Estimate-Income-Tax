@@ -3,42 +3,33 @@
 
 @{
     ViewData["Title"] = "How many hours a week do you usually work?";
-    string formGroupClass = Model.HoursWorkedError is not null ? "govuk-form-group govuk-form-group--error" : "govuk-form-group";
-    string inputClass = Model.HoursWorkedError is not null ? "govuk-input govuk-input--width-4 govuk-input--error" : "govuk-input govuk-input--width-4";
-    string describedBy = Model.HoursWorkedError is not null ? "hours-worked-hint hours-worked-error" : "hours-worked-hint";
+    string? hoursWorkedError = ViewData.ModelState[nameof(Model.HoursWorked)]?.Errors.FirstOrDefault()?.ErrorMessage;
+    string formGroupClass = hoursWorkedError is null ? "govuk-form-group" : "govuk-form-group govuk-form-group--error";
+    string inputClass = hoursWorkedError is null ? "govuk-input govuk-input--width-4" : "govuk-input govuk-input--width-4 govuk-input--error";
+    string describedBy = hoursWorkedError is null ? "hours-worked-hint" : "hours-worked-hint hours-worked-error";
 }
 
-@section BeforeContent {
-    @await Html.PartialAsync("_BackLink", JourneyStage.Salary)
-}
-
-<div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
-        @await Html.PartialAsync("_ErrorSummary", Model.Errors)
-
-        <form method="post" novalidate>
-            <div class="@formGroupClass">
-                <h1 class="govuk-label-wrapper">
-                    <label class="govuk-label govuk-label--xl" for="hours-worked">
-                        How many hours a week do you usually work?
-                    </label>
-                </h1>
-                <div id="hours-worked-hint" class="govuk-hint">
-                    If you do not know, an approximate number is fine. You can enter decimals, for example 37.5.
-                </div>
-                @if (Model.HoursWorkedError is not null)
-                {
-                    <p id="hours-worked-error" class="govuk-error-message">
-                        <span class="govuk-visually-hidden">Error:</span> @Model.HoursWorkedError
-                    </p>
-                }
-                <input class="@inputClass" id="hours-worked" data-testid="hours-worked" type="text"
-                       inputmode="decimal" spellcheck="false" aria-describedby="@describedBy" asp-for="HoursWorked">
-            </div>
-
-            <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="button">
-                Save and continue
-            </button>
-        </form>
+<form method="post" novalidate>
+    <div class="@formGroupClass">
+        <h1 class="govuk-label-wrapper">
+            <label class="govuk-label govuk-label--xl" for="hours-worked">
+                How many hours a week do you usually work?
+            </label>
+        </h1>
+        <div id="hours-worked-hint" class="govuk-hint">
+            If you do not know, an approximate number is fine. You can enter decimals, for example 37.5.
+        </div>
+        @if (hoursWorkedError is not null)
+        {
+            <p id="hours-worked-error" class="govuk-error-message">
+                <span class="govuk-visually-hidden">Error:</span> @hoursWorkedError
+            </p>
+        }
+        <input class="@inputClass" id="hours-worked" data-testid="hours-worked" type="text"
+               inputmode="decimal" spellcheck="false" aria-describedby="@describedBy" asp-for="HoursWorked">
     </div>
-</div>
+
+    <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="button">
+        Save and continue
+    </button>
+</form>

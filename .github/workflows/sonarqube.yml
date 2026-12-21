@@ -66,7 +66,7 @@ jobs:
           /o:"zac-digital" \
           /d:sonar.token="${SONAR_TOKEN}" \
           /d:sonar.exclusions=**/_bmad/**,**/.agents/** \
-          /d:sonar.coverage.exclusions=**/src/IncomeTax.Presentation.Web/Pages/**,**/src/IncomeTax.Presentation.Web.Node/**,**/test/IncomeTax.Presentation.Web.Functional/** \
+          /d:sonar.coverage.exclusions=**/src/IncomeTax.Presentation.Web/Pages/**/*.cshtml,**/src/IncomeTax.Presentation.Web.Node/**,**/test/IncomeTax.Presentation.Web.Functional/** \
           /d:sonar.cpd.exclusions=**/playwright.config.ts \
           /d:sonar.cs.vscoveragexml.reportsPaths=coverage.xml
         env:

@@ -102,12 +102,12 @@ test.describe('Core End-To-End', () => {
     });
 
     test('Fractional Daily Pay and Whole-Pound Currency Formatting', async ({page}) => {
-        await test.step('Enter currency-prefixed daily salary', async () => {
+        await test.step('Enter daily salary', async () => {
             await page.goto('/');
             await page.getByTestId('button-start-now').click();
             await expect(page).toHaveURL('/salary');
 
-            await page.getByTestId('amount').fill('£450.00');
+            await page.getByTestId('amount').fill('450.00');
             await page.getByLabel('Daily').click();
             await page.getByTestId('button').click();
             await expect(page).toHaveURL('/days');
@@ -146,13 +146,13 @@ test.describe('Core End-To-End', () => {
         });
     });
 
-    test('Fractional Hourly Pay with Currency Prefix and Trailing Zero Trimming', async ({page}) => {
-        await test.step('Enter currency-prefixed hourly salary', async () => {
+    test('Fractional Hourly Pay with Trailing Zero Trimming', async ({page}) => {
+        await test.step('Enter hourly salary', async () => {
             await page.goto('/');
             await page.getByTestId('button-start-now').click();
             await expect(page).toHaveURL('/salary');
 
-            await page.getByTestId('amount').fill('£18.50');
+            await page.getByTestId('amount').fill('18.50');
             await page.getByLabel('Hourly').click();
             await page.getByTestId('button').click();
             await expect(page).toHaveURL('/hours');

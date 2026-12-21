@@ -1,8 +1,7 @@
-﻿using System.Globalization;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using IncomeTax.Application.Cookies;
-using IncomeTax.Application.Journey;
 using IncomeTax.Domain.Journey;
-using IncomeTax.Presentation.Web.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -11,32 +10,30 @@ namespace IncomeTax.Presentation.Web.Pages;
 public sealed class HowManyDaysWorked(CookieService cookieService) : PageModel
 {
     [BindProperty]
-    public string? DaysWorked { get; set; }
-
-    public string? DaysWorkedError { get; private set; }
-
-    public IReadOnlyList<ErrorSummaryItem> Errors { get; private set; } = [];
+    [Display(Name = "Days worked a week")]
+    [Required(ErrorMessage = "Enter how many days a week you usually work")]
+    [Range(typeof(decimal), "1", "7", ParseLimitsInInvariantCulture = true,
+        ErrorMessage = "Days worked a week must be between 1 and 7")]
+    [RegularExpression(@"^-?\d+(\.\d{1,2})?$",
+        ErrorMessage = "Days worked a week must have 2 decimal places or fewer, like 3.5")]
+    public decimal? DaysWorked { get; set; }
 
     public void OnGet()
     {
         string? daysWorked = cookieService.Get(JourneyStage.HowManyDaysWorked);
         if (decimal.TryParse(daysWorked, CultureInfo.InvariantCulture, out decimal parsedDaysWorked))
-        {
-            DaysWorked = JourneyDisplayFormatter.FormatDecimalMeasure(parsedDaysWorked);
-        }
+            DaysWorked = parsedDaysWorked;
     }
 
     public IActionResult OnPost()
     {
-        if (!JourneyInputParser.TryParseDaysWorked(DaysWorked, out decimal parsedDaysWorked, out string? errorMessage))
+        if (!ModelState.IsValid)
         {
-            DaysWorkedError = errorMessage;
-            ModelState.AddModelError(nameof(DaysWorked), errorMessage);
-            Errors = [new ErrorSummaryItem("days-worked", errorMessage)];
             return Page();
         }
 
-        cookieService.Update(JourneyStage.HowManyDaysWorked, JourneyDisplayFormatter.FormatDecimalMeasure(parsedDaysWorked));
+        cookieService.Update(JourneyStage.HowManyDaysWorked,
+            DaysWorked!.Value.ToString("0.##", CultureInfo.InvariantCulture));
 
         return RedirectToPage(nameof(StatePension));
     }
