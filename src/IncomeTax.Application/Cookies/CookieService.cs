@@ -130,22 +130,38 @@ public sealed class CookieService
 
     private void WriteCookie(HttpContext context, Dictionary<string, string> state)
     {
+        if (context.Response.HasStarted)
+        {
+            return;
+        }
+
         DateTimeOffset expiresAtUtc = _timeProvider.GetUtcNow().Add(_options.IdleTimeout);
         string protectedValue = _protector.Protect(JsonSerializer.Serialize(new JourneyCookiePayload(expiresAtUtc, state)));
 
-        // Response.Cookies.Append does not deduplicate, so strip any earlier header for this cookie from the same request.
+        StripExistingJourneyCookieHeaders(context);
+        context.Response.Cookies.Append(_cookieName, protectedValue, _options.Cookie.Build(context));
+        _cookieWritten = true;
+    }
+
+    private void DeleteCookie(HttpContext context)
+    {
+        if (context.Response.HasStarted)
+        {
+            return;
+        }
+
+        context.Response.Cookies.Delete(_cookieName, _options.Cookie.Build(context));
+    }
+
+    private void StripExistingJourneyCookieHeaders(HttpContext context)
+    {
+        // Response.Cookies does not deduplicate, so strip any earlier header for this cookie from the same request.
         string prefix = $"{_cookieName}=";
         string?[] otherCookies = context.Response.Headers.SetCookie
             .Where(header => header is not null && !header.StartsWith(prefix, StringComparison.Ordinal))
             .ToArray();
         context.Response.Headers.SetCookie = new StringValues(otherCookies);
-
-        context.Response.Cookies.Append(_cookieName, protectedValue, _options.Cookie.Build(context));
-        _cookieWritten = true;
     }
-
-    private void DeleteCookie(HttpContext context) =>
-        context.Response.Cookies.Delete(_cookieName, _options.Cookie.Build(context));
 
     private sealed record JourneyCookiePayload(DateTimeOffset ExpiresAtUtc, Dictionary<string, string> Values);
 }
