@@ -33,25 +33,138 @@ public sealed class JourneyBackLinkResolverTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Resolve_When_Stage_Is_Index_Returns_Null_Even_When_Complete_And_Returning(bool returnToCheckAnswers)
+    [InlineData("salary", JourneyStage.Salary)]
+    [InlineData("SALARY", JourneyStage.Salary)]
+    [InlineData("days", JourneyStage.HowManyDaysWorked)]
+    [InlineData("DAYS", JourneyStage.HowManyDaysWorked)]
+    [InlineData("hours", JourneyStage.HowManyHoursWorked)]
+    [InlineData("HOURS", JourneyStage.HowManyHoursWorked)]
+    [InlineData("state-pension", JourneyStage.StatePension)]
+    [InlineData("State-Pension", JourneyStage.StatePension)]
+    public void TryParseChangeStage_When_Stage_Is_Valid_Returns_True_With_Stage(string raw, JourneyStage expected)
+    {
+        bool parsed = JourneyBackLinkResolver.TryParseChangeStage(raw, out JourneyStage targetStage);
+
+        Assert.True(parsed);
+        Assert.Equal(expected, targetStage);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("index")]
+    [InlineData("check-answers")]
+    [InlineData("unknown")]
+    public void TryParseChangeStage_When_Stage_Is_Invalid_Returns_False(string? raw)
+    {
+        bool parsed = JourneyBackLinkResolver.TryParseChangeStage(raw, out JourneyStage targetStage);
+
+        Assert.False(parsed);
+        Assert.Equal(default, targetStage);
+    }
+
+    [Theory]
+    [InlineData(JourneyStage.Index)]
+    [InlineData(JourneyStage.CheckAnswers)]
+    [InlineData((JourneyStage)999)]
+    public void BeginChange_When_Stage_Is_Not_Changeable_Throws_ArgumentOutOfRangeException(JourneyStage invalidStage)
     {
         SeedCompleteYearlyJourney();
 
-        JourneyStage? target = _resolver.Resolve(JourneyStage.Index, returnToCheckAnswers);
+        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
+            _resolver.BeginChange(invalidStage));
+
+        Assert.Equal("targetStage", exception.ParamName);
+        Assert.Equal(invalidStage, exception.ActualValue);
+        Assert.Contains("Stage cannot be changed from check answers.", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(JourneyStage.Salary)]
+    [InlineData(JourneyStage.StatePension)]
+    public void BeginChange_When_Yearly_Journey_Complete_Sets_Return_Stage_And_Returns_Target(JourneyStage targetStage)
+    {
+        SeedCompleteYearlyJourney();
+
+        JourneyStage redirectStage = _resolver.BeginChange(targetStage);
+
+        Assert.Equal(targetStage, redirectStage);
+        Assert.Equal(targetStage, _cookieService.GetReturnToCheckAnswersStage());
+    }
+
+    [Fact]
+    public void BeginChange_When_Daily_Journey_Complete_Allows_Days_And_Rejects_Hours()
+    {
+        SeedCompleteDailyJourney();
+
+        JourneyStage daysRedirect = _resolver.BeginChange(JourneyStage.HowManyDaysWorked);
+        Assert.Equal(JourneyStage.HowManyDaysWorked, daysRedirect);
+        Assert.Equal(JourneyStage.HowManyDaysWorked, _cookieService.GetReturnToCheckAnswersStage());
+
+        JourneyStage hoursRedirect = _resolver.BeginChange(JourneyStage.HowManyHoursWorked);
+        Assert.Equal(JourneyStage.CheckAnswers, hoursRedirect);
+        Assert.Null(_cookieService.GetReturnToCheckAnswersStage());
+    }
+
+    [Fact]
+    public void BeginChange_When_Hourly_Journey_Complete_Allows_Hours_And_Rejects_Days()
+    {
+        SeedCompleteHourlyJourney();
+
+        JourneyStage hoursRedirect = _resolver.BeginChange(JourneyStage.HowManyHoursWorked);
+        Assert.Equal(JourneyStage.HowManyHoursWorked, hoursRedirect);
+        Assert.Equal(JourneyStage.HowManyHoursWorked, _cookieService.GetReturnToCheckAnswersStage());
+
+        JourneyStage daysRedirect = _resolver.BeginChange(JourneyStage.HowManyDaysWorked);
+        Assert.Equal(JourneyStage.CheckAnswers, daysRedirect);
+        Assert.Null(_cookieService.GetReturnToCheckAnswersStage());
+    }
+
+    [Theory]
+    [InlineData(JourneyStage.HowManyDaysWorked)]
+    [InlineData(JourneyStage.HowManyHoursWorked)]
+    public void BeginChange_When_Yearly_Journey_Complete_Rejects_Optional_Stages_And_Clears_Return_Stage(JourneyStage optionalStage)
+    {
+        SeedCompleteYearlyJourney();
+        _cookieService.SetReturnToCheckAnswersStage(JourneyStage.Salary);
+
+        JourneyStage redirectStage = _resolver.BeginChange(optionalStage);
+
+        Assert.Equal(JourneyStage.CheckAnswers, redirectStage);
+        Assert.Null(_cookieService.GetReturnToCheckAnswersStage());
+    }
+
+    [Fact]
+    public void BeginChange_When_Journey_Is_Incomplete_Redirects_To_Missing_Stage_And_Clears_Return_Stage()
+    {
+        _cookieService.Update(JourneyStage.Salary, "£50,000 a year");
+        _cookieService.SetReturnToCheckAnswersStage(JourneyStage.Salary);
+
+        JourneyStage redirectStage = _resolver.BeginChange(JourneyStage.Salary);
+
+        Assert.Equal(JourneyStage.StatePension, redirectStage);
+        Assert.Null(_cookieService.GetReturnToCheckAnswersStage());
+    }
+
+    [Fact]
+    public void Resolve_When_Stage_Is_Index_Returns_Null_Even_When_Complete()
+    {
+        SeedCompleteYearlyJourney();
+        _cookieService.SetReturnToCheckAnswersStage(JourneyStage.Index);
+
+        JourneyStage? target = _resolver.Resolve(JourneyStage.Index);
 
         Assert.Null(target);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Resolve_When_Stage_Is_CheckAnswers_Returns_StatePension_And_Never_SelfLoops(bool returnToCheckAnswers)
+    [Fact]
+    public void Resolve_When_Stage_Is_CheckAnswers_Returns_StatePension_And_Never_SelfLoops()
     {
         SeedCompleteYearlyJourney();
+        _cookieService.SetReturnToCheckAnswersStage(JourneyStage.CheckAnswers);
 
-        JourneyStage? target = _resolver.Resolve(JourneyStage.CheckAnswers, returnToCheckAnswers);
+        JourneyStage? target = _resolver.Resolve(JourneyStage.CheckAnswers);
 
         Assert.Equal(JourneyStage.StatePension, target);
     }
@@ -115,7 +228,7 @@ public sealed class JourneyBackLinkResolverTests
     {
         SeedCompleteYearlyJourney();
 
-        JourneyStage? target = _resolver.Resolve(currentStage, returnToCheckAnswers: false);
+        JourneyStage? target = _resolver.Resolve(currentStage);
 
         Assert.Equal(expectedStage, target);
     }
@@ -128,11 +241,9 @@ public sealed class JourneyBackLinkResolverTests
         JourneyStage currentStage,
         JourneyStage expectedStage)
     {
-        _cookieService.Update(JourneyStage.Salary, "£450 a day");
-        _cookieService.Update(JourneyStage.HowManyDaysWorked, "3.5");
-        _cookieService.Update(JourneyStage.StatePension, "No");
+        SeedCompleteDailyJourney();
 
-        JourneyStage? target = _resolver.Resolve(currentStage, returnToCheckAnswers: false);
+        JourneyStage? target = _resolver.Resolve(currentStage);
 
         Assert.Equal(expectedStage, target);
     }
@@ -145,11 +256,9 @@ public sealed class JourneyBackLinkResolverTests
         JourneyStage currentStage,
         JourneyStage expectedStage)
     {
-        _cookieService.Update(JourneyStage.Salary, "£18.50 an hour");
-        _cookieService.Update(JourneyStage.HowManyHoursWorked, "37.5");
-        _cookieService.Update(JourneyStage.StatePension, "No");
+        SeedCompleteHourlyJourney();
 
-        JourneyStage? target = _resolver.Resolve(currentStage, returnToCheckAnswers: false);
+        JourneyStage? target = _resolver.Resolve(currentStage);
 
         Assert.Equal(expectedStage, target);
     }
@@ -161,8 +270,9 @@ public sealed class JourneyBackLinkResolverTests
         JourneyStage currentStage)
     {
         SeedCompleteYearlyJourney();
+        _cookieService.SetReturnToCheckAnswersStage(currentStage);
 
-        JourneyStage? target = _resolver.Resolve(currentStage, returnToCheckAnswers: true);
+        JourneyStage? target = _resolver.Resolve(currentStage);
 
         Assert.Equal(JourneyStage.CheckAnswers, target);
     }
@@ -174,11 +284,10 @@ public sealed class JourneyBackLinkResolverTests
     public void Resolve_When_Returning_From_CheckAnswers_And_Daily_Journey_Complete_Returns_CheckAnswers(
         JourneyStage currentStage)
     {
-        _cookieService.Update(JourneyStage.Salary, "£450 a day");
-        _cookieService.Update(JourneyStage.HowManyDaysWorked, "3.5");
-        _cookieService.Update(JourneyStage.StatePension, "No");
+        SeedCompleteDailyJourney();
+        _cookieService.SetReturnToCheckAnswersStage(currentStage);
 
-        JourneyStage? target = _resolver.Resolve(currentStage, returnToCheckAnswers: true);
+        JourneyStage? target = _resolver.Resolve(currentStage);
 
         Assert.Equal(JourneyStage.CheckAnswers, target);
     }
@@ -190,13 +299,23 @@ public sealed class JourneyBackLinkResolverTests
     public void Resolve_When_Returning_From_CheckAnswers_And_Hourly_Journey_Complete_Returns_CheckAnswers(
         JourneyStage currentStage)
     {
-        _cookieService.Update(JourneyStage.Salary, "£18.50 an hour");
-        _cookieService.Update(JourneyStage.HowManyHoursWorked, "37.5");
-        _cookieService.Update(JourneyStage.StatePension, "No");
+        SeedCompleteHourlyJourney();
+        _cookieService.SetReturnToCheckAnswersStage(currentStage);
 
-        JourneyStage? target = _resolver.Resolve(currentStage, returnToCheckAnswers: true);
+        JourneyStage? target = _resolver.Resolve(currentStage);
 
         Assert.Equal(JourneyStage.CheckAnswers, target);
+    }
+
+    [Fact]
+    public void Resolve_When_Return_Stage_Does_Not_Match_Current_Stage_Returns_Linear_Target()
+    {
+        SeedCompleteHourlyJourney();
+        _cookieService.SetReturnToCheckAnswersStage(JourneyStage.Salary);
+
+        JourneyStage? target = _resolver.Resolve(JourneyStage.StatePension);
+
+        Assert.Equal(JourneyStage.HowManyHoursWorked, target);
     }
 
     [Theory]
@@ -221,20 +340,44 @@ public sealed class JourneyBackLinkResolverTests
             _cookieService.Update(optionalStage, optionalValue);
         }
 
-        JourneyStage? target = _resolver.Resolve(currentStage, returnToCheckAnswers: true);
+        _cookieService.SetReturnToCheckAnswersStage(currentStage);
+
+        JourneyStage? target = _resolver.Resolve(currentStage);
 
         Assert.Equal(expectedStage, target);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Resolve_When_Stage_Is_Invalid_Throws_ArgumentOutOfRangeException(bool returnToCheckAnswers)
+    [Fact]
+    public void ResolveForGet_When_Return_Stage_Matches_Preserves_Stage_And_Returns_CheckAnswers()
+    {
+        SeedCompleteYearlyJourney();
+        _cookieService.SetReturnToCheckAnswersStage(JourneyStage.Salary);
+
+        JourneyStage? target = _resolver.ResolveForGet(JourneyStage.Salary);
+
+        Assert.Equal(JourneyStage.CheckAnswers, target);
+        Assert.Equal(JourneyStage.Salary, _cookieService.GetReturnToCheckAnswersStage());
+    }
+
+    [Fact]
+    public void ResolveForGet_When_Return_Stage_Differs_Clears_Return_Stage_And_Returns_Linear_Target()
+    {
+        SeedCompleteYearlyJourney();
+        _cookieService.SetReturnToCheckAnswersStage(JourneyStage.Salary);
+
+        JourneyStage? target = _resolver.ResolveForGet(JourneyStage.CheckAnswers);
+
+        Assert.Equal(JourneyStage.StatePension, target);
+        Assert.Null(_cookieService.GetReturnToCheckAnswersStage());
+    }
+
+    [Fact]
+    public void Resolve_When_Stage_Is_Invalid_Throws_ArgumentOutOfRangeException()
     {
         SeedCompleteYearlyJourney();
 
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            _resolver.Resolve((JourneyStage)999, returnToCheckAnswers));
+            _resolver.Resolve((JourneyStage)999));
 
         Assert.Equal("currentStage", exception.ParamName);
         Assert.Equal((JourneyStage)999, exception.ActualValue);
@@ -244,6 +387,20 @@ public sealed class JourneyBackLinkResolverTests
     private void SeedCompleteYearlyJourney()
     {
         _cookieService.Update(JourneyStage.Salary, "£50,000 a year");
+        _cookieService.Update(JourneyStage.StatePension, "No");
+    }
+
+    private void SeedCompleteDailyJourney()
+    {
+        _cookieService.Update(JourneyStage.Salary, "£450 a day");
+        _cookieService.Update(JourneyStage.HowManyDaysWorked, "3.5");
+        _cookieService.Update(JourneyStage.StatePension, "No");
+    }
+
+    private void SeedCompleteHourlyJourney()
+    {
+        _cookieService.Update(JourneyStage.Salary, "£18.50 an hour");
+        _cookieService.Update(JourneyStage.HowManyHoursWorked, "37.5");
         _cookieService.Update(JourneyStage.StatePension, "No");
     }
 }

@@ -171,8 +171,9 @@ public sealed class JourneyInputParserTests
 
     public static TheoryData<string, decimal> ValidDaysWorked => new()
     {
-        { "0.01", 0.01m },
-        { "0.5", 0.5m },
+        { "1", 1m },
+        { "1.00", 1.00m },
+        { "1.01", 1.01m },
         { "3.50", 3.50m },
         { "5.00", 5.00m },
         { "7", 7m },
@@ -244,6 +245,9 @@ public sealed class JourneyInputParserTests
     [Theory]
     [InlineData("0")]
     [InlineData("0.00")]
+    [InlineData("0.01")]
+    [InlineData("0.5")]
+    [InlineData("0.99")]
     [InlineData("-0.01")]
     [InlineData("-1")]
     [InlineData("7.01")]
@@ -256,12 +260,14 @@ public sealed class JourneyInputParserTests
 
         Assert.False(parsed);
         Assert.Equal(0m, days);
-        Assert.Equal("Days worked a week must be between 0.01 and 7", errorMessage);
+        Assert.Equal("Days worked a week must be between 1 and 7", errorMessage);
     }
 
     public static TheoryData<string, decimal> ValidHoursWorked => new()
     {
-        { "0.01", 0.01m },
+        { "1", 1m },
+        { "1.00", 1.00m },
+        { "1.01", 1.01m },
         { "37.50", 37.50m },
         { "40.00", 40.00m },
         { "168", 168m },
@@ -333,6 +339,9 @@ public sealed class JourneyInputParserTests
     [Theory]
     [InlineData("0")]
     [InlineData("0.00")]
+    [InlineData("0.01")]
+    [InlineData("0.5")]
+    [InlineData("0.99")]
     [InlineData("-0.01")]
     [InlineData("-1")]
     [InlineData("168.01")]
@@ -345,7 +354,7 @@ public sealed class JourneyInputParserTests
 
         Assert.False(parsed);
         Assert.Equal(0m, hours);
-        Assert.Equal("Hours worked a week must be between 0.01 and 168", errorMessage);
+        Assert.Equal("Hours worked a week must be between 1 and 168", errorMessage);
     }
 
     [Theory]

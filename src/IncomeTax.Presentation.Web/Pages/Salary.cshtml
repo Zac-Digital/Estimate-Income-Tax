@@ -21,11 +21,6 @@
         <h1 class="govuk-heading-xl">How much are you paid?</h1>
 
         <form method="post" novalidate>
-            @if (Model.BackLinkStage == JourneyStage.CheckAnswers)
-            {
-                <input type="hidden" name="from" value="@Model.From">
-            }
-
             <div class="@amountGroupClass">
                 <label class="govuk-label govuk-label--m" for="amount">Gross amount, in pounds</label>
                 <div id="amount-hint" class="govuk-hint">This is the amount you are paid before any deductions are made.</div>

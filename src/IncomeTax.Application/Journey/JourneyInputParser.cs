@@ -9,7 +9,7 @@ public static partial class JourneyInputParser
 {
     private static readonly decimal MinSalaryAmount = 0.01m;
     private static readonly decimal MaxSalaryAmount = 9_999_999.99m;
-    private static readonly decimal MinMeasure = 0.01m;
+    private static readonly decimal MinMeasure = 1m;
     private const int MaxDecimalPlaces = 2;
 
     private static readonly DecimalMeasureSpec DaysWorkedSpec = new(
@@ -17,14 +17,14 @@ public static partial class JourneyInputParser
         "Enter how many days a week you usually work",
         "Days worked a week must be a number, like 5 or 3.5",
         "Days worked a week must have 2 decimal places or fewer, like 3.5",
-        "Days worked a week must be between 0.01 and 7");
+        "Days worked a week must be between 1 and 7");
 
     private static readonly DecimalMeasureSpec HoursWorkedSpec = new(
         168m,
         "Enter how many hours a week you usually work",
         "Hours worked a week must be a number, like 40 or 37.5",
         "Hours worked a week must have 2 decimal places or fewer, like 37.5",
-        "Hours worked a week must be between 0.01 and 168");
+        "Hours worked a week must be between 1 and 168");
 
     private const NumberStyles DecimalNumberStyles =
         NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;

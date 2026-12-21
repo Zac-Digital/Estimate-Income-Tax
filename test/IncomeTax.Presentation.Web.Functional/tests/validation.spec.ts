@@ -140,7 +140,8 @@ test.describe('Validation and GOV.UK navigation shell', () => {
             ['', 'Enter how many days a week you usually work'],
             ['3,5', 'Days worked a week must be a number, like 5 or 3.5'],
             ['3.555', 'Days worked a week must have 2 decimal places or fewer, like 3.5'],
-            ['7.01', 'Days worked a week must be between 0.01 and 7'],
+            ['0.99', 'Days worked a week must be between 1 and 7'],
+            ['7.01', 'Days worked a week must be between 1 and 7'],
         ];
 
         for (const [rawValue, expectedError] of invalidCases) {
@@ -183,7 +184,8 @@ test.describe('Validation and GOV.UK navigation shell', () => {
             ['', 'Enter how many hours a week you usually work'],
             ['4e1', 'Hours worked a week must be a number, like 40 or 37.5'],
             ['37.555', 'Hours worked a week must have 2 decimal places or fewer, like 37.5'],
-            ['168.01', 'Hours worked a week must be between 0.01 and 168'],
+            ['0.99', 'Hours worked a week must be between 1 and 168'],
+            ['168.01', 'Hours worked a week must be between 1 and 168'],
         ];
 
         for (const [rawValue, expectedError] of invalidCases) {
@@ -232,11 +234,16 @@ test.describe('Validation and GOV.UK navigation shell', () => {
         await expect(page.locator('#pensioner-error')).toContainText('Error: Select yes if you are over the State Pension age');
     });
 
-    test('Change-mode Back links return to Check your answers even after invalid POSTs and fall back when incomplete', async ({page}) => {
-        await test.step('Incomplete journey with ?from=check-answers falls back to linear prior stage and omits hidden from input', async () => {
-            await page.goto('/salary?from=check-answers');
+    test('Change-mode Back links use clean URLs, survive invalid POSTs, and fall back when incomplete', async ({page}) => {
+        await test.step('Incomplete journey change route redirects to clean /salary with linear Back link', async () => {
+            await page.goto('/check-answers/change/salary');
+            await expect(page).toHaveURL('/salary');
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/');
-            await expect(page.locator('input[type="hidden"][name="from"]')).toHaveCount(0);
+        });
+
+        await test.step('Unknown change route returns HTTP 404', async () => {
+            const response = await page.request.get('/check-answers/change/unknown');
+            expect(response.status()).toBe(404);
         });
 
         await test.step('Complete hourly journey to Check your answers', async () => {
@@ -270,14 +277,20 @@ test.describe('Validation and GOV.UK navigation shell', () => {
             await page.goto('/check-answers');
         });
 
-        await test.step('Change hours preserves Back link to /check-answers across invalid submit', async () => {
+        await test.step('Mismatched optional change route redirects cleanly to /check-answers', async () => {
+            await page.goto('/check-answers/change/days');
+            await expect(page).toHaveURL('/check-answers');
+        });
+
+        await test.step('Change hours lands on clean /hours and preserves Back link to /check-answers across invalid submit', async () => {
             await page.getByRole('link', { name: 'Change hours worked a week', exact: true }).click();
-            await expect(page).toHaveURL('/hours?from=check-answers');
+            await expect(page).toHaveURL('/hours');
             await expect(page.getByTestId('hours-worked')).toHaveValue('37.5');
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/check-answers');
 
             await page.getByTestId('hours-worked').fill('180');
             await page.getByTestId('button').click();
+            await expect(page).toHaveURL('/hours');
             await expect(page.getByTestId('error-summary')).toBeVisible();
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/check-answers');
 
@@ -285,15 +298,16 @@ test.describe('Validation and GOV.UK navigation shell', () => {
             await expect(page).toHaveURL('/check-answers');
         });
 
-        await test.step('Change gross income preserves Back link to /check-answers across invalid submit', async () => {
+        await test.step('Change gross income lands on clean /salary and preserves Back link to /check-answers across invalid submit', async () => {
             await page.getByRole('link', { name: 'Change gross income', exact: true }).click();
-            await expect(page).toHaveURL('/salary?from=check-answers');
+            await expect(page).toHaveURL('/salary');
             await expect(page.getByTestId('amount')).toHaveValue('18.50');
             await expect(page.getByLabel('Hourly')).toBeChecked();
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/check-answers');
 
             await page.getByTestId('amount').fill('abc');
             await page.getByTestId('button').click();
+            await expect(page).toHaveURL('/salary');
             await expect(page.getByTestId('error-summary')).toBeVisible();
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/check-answers');
 
@@ -301,33 +315,50 @@ test.describe('Validation and GOV.UK navigation shell', () => {
             await expect(page).toHaveURL('/check-answers');
         });
 
-        await test.step('Change State Pension pre-populates answer and links Back to /check-answers', async () => {
+        await test.step('Returning to Start page clears change mode so linear Back link resumes', async () => {
+            await page.getByRole('link', { name: 'Change gross income', exact: true }).click();
+            await expect(page).toHaveURL('/salary');
+            await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/check-answers');
+
+            await page.getByTestId('service-navigation').getByRole('link', { name: SERVICE_NAME }).click();
+            await expect(page).toHaveURL('/');
+            await page.getByTestId('button-start-now').click();
+            await expect(page).toHaveURL('/salary');
+            await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/');
+
+            await page.goto('/check-answers');
+        });
+
+        await test.step('Change State Pension lands on clean /state-pension, pre-populates answer, and links Back to /check-answers', async () => {
             await page.getByRole('link', { name: 'Change whether you are over State Pension age', exact: true }).click();
-            await expect(page).toHaveURL('/state-pension?from=check-answers');
+            await expect(page).toHaveURL('/state-pension');
             await expect(page.getByLabel('No')).toBeChecked();
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/check-answers');
             await page.getByTestId('back-link').click();
             await expect(page).toHaveURL('/check-answers');
         });
 
-        await test.step('Change days worked preserves Back link to /check-answers across invalid submit', async () => {
+        await test.step('Change days worked lands on clean /days and preserves Back link to /check-answers across invalid submit', async () => {
             await page.getByRole('link', { name: 'Change gross income', exact: true }).click();
+            await expect(page).toHaveURL('/salary');
             await page.getByTestId('amount').fill('450');
             await page.getByLabel('Daily').check();
             await page.getByTestId('button').click();
             await expect(page).toHaveURL('/days');
+            await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/salary');
 
             await page.getByTestId('days-worked').fill('3.50');
             await page.getByTestId('button').click();
             await expect(page).toHaveURL('/check-answers');
 
             await page.getByRole('link', { name: 'Change days worked a week', exact: true }).click();
-            await expect(page).toHaveURL('/days?from=check-answers');
+            await expect(page).toHaveURL('/days');
             await expect(page.getByTestId('days-worked')).toHaveValue('3.5');
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/check-answers');
 
             await page.getByTestId('days-worked').fill('8');
             await page.getByTestId('button').click();
+            await expect(page).toHaveURL('/days');
             await expect(page.getByTestId('error-summary')).toBeVisible();
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/check-answers');
 
@@ -394,11 +425,12 @@ test.describe('Validation and navigation (JavaScript disabled)', () => {
             await expect(page.getByTestId('summary-row-hours-worked')).toContainText('37.5');
 
             await page.getByRole('link', { name: 'Change hours worked a week', exact: true }).click();
-            await expect(page).toHaveURL('/hours?from=check-answers');
+            await expect(page).toHaveURL('/hours');
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/check-answers');
 
             await page.getByTestId('hours-worked').fill('0');
             await page.getByTestId('button').click();
+            await expect(page).toHaveURL('/hours');
             await expect(page.getByTestId('error-summary')).toBeVisible();
             await expect(page.getByTestId('back-link')).toHaveAttribute('href', '/check-answers');
 

@@ -15,17 +15,11 @@ public sealed class HowManyHoursWorked(
     [BindProperty]
     public string? HoursWorked { get; set; }
 
-    [BindProperty(SupportsGet = true)]
-    public string? From { get; set; }
-
     public JourneyStage? BackLinkStage { get; private set; }
 
     public string? HoursWorkedError { get; private set; }
 
     public IReadOnlyList<ErrorSummaryItem> Errors { get; private set; } = [];
-
-    public bool IsReturnToCheckAnswers =>
-        string.Equals(From, "check-answers", StringComparison.Ordinal);
 
     public void OnGet()
     {
@@ -35,7 +29,7 @@ public sealed class HowManyHoursWorked(
             HoursWorked = JourneyDisplayFormatter.FormatDecimalMeasure(parsedHoursWorked);
         }
 
-        BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyHoursWorked, IsReturnToCheckAnswers);
+        BackLinkStage = backLinkResolver.ResolveForGet(JourneyStage.HowManyHoursWorked);
     }
 
     public IActionResult OnPost()
@@ -45,7 +39,7 @@ public sealed class HowManyHoursWorked(
             HoursWorkedError = errorMessage;
             ModelState.AddModelError(nameof(HoursWorked), errorMessage);
             Errors = [new ErrorSummaryItem("hours-worked", errorMessage)];
-            BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyHoursWorked, IsReturnToCheckAnswers);
+            BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyHoursWorked);
             return Page();
         }
 

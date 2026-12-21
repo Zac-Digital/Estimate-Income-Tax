@@ -1,6 +1,5 @@
 ﻿@page "/state-pension"
 @model IncomeTax.Presentation.Web.Pages.StatePension
-@using IncomeTax.Domain.Journey
 
 @{
     ViewData["Title"] = "Are you over the State Pension age?";
@@ -17,11 +16,6 @@
         @await Html.PartialAsync("_ErrorSummary", Model.Errors)
 
         <form method="post" novalidate>
-            @if (Model.BackLinkStage == JourneyStage.CheckAnswers)
-            {
-                <input type="hidden" name="from" value="@Model.From">
-            }
-
             <div class="@formGroupClass">
                 <fieldset class="govuk-fieldset" aria-describedby="@fieldsetDescribedBy">
                     <legend class="govuk-fieldset__legend govuk-fieldset__legend--xl">

@@ -18,9 +18,6 @@ public sealed class Salary(
     [BindProperty]
     public string? Period { get; set; }
 
-    [BindProperty(SupportsGet = true)]
-    public string? From { get; set; }
-
     public JourneyStage? BackLinkStage { get; private set; }
 
     public string? AmountError { get; private set; }
@@ -28,9 +25,6 @@ public sealed class Salary(
     public string? PeriodError { get; private set; }
 
     public IReadOnlyList<ErrorSummaryItem> Errors { get; private set; } = [];
-
-    public bool IsReturnToCheckAnswers =>
-        string.Equals(From, "check-answers", StringComparison.Ordinal);
 
     public void OnGet()
     {
@@ -41,7 +35,7 @@ public sealed class Salary(
         }
 
         Period = period;
-        BackLinkStage = backLinkResolver.Resolve(JourneyStage.Salary, IsReturnToCheckAnswers);
+        BackLinkStage = backLinkResolver.ResolveForGet(JourneyStage.Salary);
     }
 
     public IActionResult OnPost()
@@ -67,7 +61,7 @@ public sealed class Salary(
         if (errors.Count > 0)
         {
             Errors = errors;
-            BackLinkStage = backLinkResolver.Resolve(JourneyStage.Salary, IsReturnToCheckAnswers);
+            BackLinkStage = backLinkResolver.Resolve(JourneyStage.Salary);
             return Page();
         }
 

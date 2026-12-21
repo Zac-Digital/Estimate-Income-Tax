@@ -14,17 +14,11 @@ public sealed class StatePension(
     [BindProperty]
     public string? Pensioner { get; set; }
 
-    [BindProperty(SupportsGet = true)]
-    public string? From { get; set; }
-
     public JourneyStage? BackLinkStage { get; private set; }
 
     public string? PensionerError { get; private set; }
 
     public IReadOnlyList<ErrorSummaryItem> Errors { get; private set; } = [];
-
-    public bool IsReturnToCheckAnswers =>
-        string.Equals(From, "check-answers", StringComparison.Ordinal);
 
     public void OnGet()
     {
@@ -35,7 +29,7 @@ public sealed class StatePension(
             _ => null
         };
 
-        BackLinkStage = backLinkResolver.Resolve(JourneyStage.StatePension, IsReturnToCheckAnswers);
+        BackLinkStage = backLinkResolver.ResolveForGet(JourneyStage.StatePension);
     }
 
     public IActionResult OnPost()
@@ -45,7 +39,7 @@ public sealed class StatePension(
             PensionerError = errorMessage;
             ModelState.AddModelError(nameof(Pensioner), errorMessage);
             Errors = [new ErrorSummaryItem("pensioner", errorMessage)];
-            BackLinkStage = backLinkResolver.Resolve(JourneyStage.StatePension, IsReturnToCheckAnswers);
+            BackLinkStage = backLinkResolver.Resolve(JourneyStage.StatePension);
             return Page();
         }
 

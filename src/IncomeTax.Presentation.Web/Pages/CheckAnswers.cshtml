@@ -25,7 +25,7 @@
                         @Model.GrossIncome
                     </dd>
                     <dd class="govuk-summary-list__actions">
-                        <a class="govuk-link" asp-page="@nameof(Salary)" asp-route-from="check-answers" data-testid="change-gross-income">Change<span class="govuk-visually-hidden"> gross income</span></a>
+                        <a class="govuk-link" href="/check-answers/change/salary" data-testid="change-gross-income">Change<span class="govuk-visually-hidden"> gross income</span></a>
                     </dd>
                 </div>
 
@@ -39,7 +39,7 @@
                             @Model.DaysWorkedPerWeek
                         </dd>
                         <dd class="govuk-summary-list__actions">
-                            <a class="govuk-link" asp-page="@nameof(HowManyDaysWorked)" asp-route-from="check-answers" data-testid="change-days-worked">Change<span class="govuk-visually-hidden"> days worked a week</span></a>
+                            <a class="govuk-link" href="/check-answers/change/days" data-testid="change-days-worked">Change<span class="govuk-visually-hidden"> days worked a week</span></a>
                         </dd>
                     </div>
                 }
@@ -54,7 +54,7 @@
                             @Model.HoursWorkedPerWeek
                         </dd>
                         <dd class="govuk-summary-list__actions">
-                            <a class="govuk-link" asp-page="@nameof(HowManyHoursWorked)" asp-route-from="check-answers" data-testid="change-hours-worked">Change<span class="govuk-visually-hidden"> hours worked a week</span></a>
+                            <a class="govuk-link" href="/check-answers/change/hours" data-testid="change-hours-worked">Change<span class="govuk-visually-hidden"> hours worked a week</span></a>
                         </dd>
                     </div>
                 }
@@ -67,7 +67,7 @@
                         @Model.OverStatePensionAge
                     </dd>
                     <dd class="govuk-summary-list__actions">
-                        <a class="govuk-link" asp-page="@nameof(StatePension)" asp-route-from="check-answers" data-testid="change-state-pension">Change<span class="govuk-visually-hidden"> whether you are over State Pension age</span></a>
+                        <a class="govuk-link" href="/check-answers/change/state-pension" data-testid="change-state-pension">Change<span class="govuk-visually-hidden"> whether you are over State Pension age</span></a>
                     </dd>
                 </div>
             </dl>

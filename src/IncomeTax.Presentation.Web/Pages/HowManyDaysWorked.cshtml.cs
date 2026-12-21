@@ -15,17 +15,11 @@ public sealed class HowManyDaysWorked(
     [BindProperty]
     public string? DaysWorked { get; set; }
 
-    [BindProperty(SupportsGet = true)]
-    public string? From { get; set; }
-
     public JourneyStage? BackLinkStage { get; private set; }
 
     public string? DaysWorkedError { get; private set; }
 
     public IReadOnlyList<ErrorSummaryItem> Errors { get; private set; } = [];
-
-    public bool IsReturnToCheckAnswers =>
-        string.Equals(From, "check-answers", StringComparison.Ordinal);
 
     public void OnGet()
     {
@@ -35,7 +29,7 @@ public sealed class HowManyDaysWorked(
             DaysWorked = JourneyDisplayFormatter.FormatDecimalMeasure(parsedDaysWorked);
         }
 
-        BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyDaysWorked, IsReturnToCheckAnswers);
+        BackLinkStage = backLinkResolver.ResolveForGet(JourneyStage.HowManyDaysWorked);
     }
 
     public IActionResult OnPost()
@@ -45,7 +39,7 @@ public sealed class HowManyDaysWorked(
             DaysWorkedError = errorMessage;
             ModelState.AddModelError(nameof(DaysWorked), errorMessage);
             Errors = [new ErrorSummaryItem("days-worked", errorMessage)];
-            BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyDaysWorked, IsReturnToCheckAnswers);
+            BackLinkStage = backLinkResolver.Resolve(JourneyStage.HowManyDaysWorked);
             return Page();
         }
 
