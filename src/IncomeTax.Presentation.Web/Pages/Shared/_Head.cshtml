@@ -1,6 +1,14 @@
-﻿<head>
+﻿@{
+    const string serviceName = "Estimate Income Tax";
+    string? pageHeading = ViewData["Title"] as string;
+    string baseTitle = string.IsNullOrWhiteSpace(pageHeading)
+        ? $"{serviceName} - GOV.UK"
+        : $"{pageHeading} - {serviceName} - GOV.UK";
+    string fullTitle = ViewData.ModelState.IsValid ? baseTitle : $"Error: {baseTitle}";
+}
+<head>
     <meta charset="utf-8">
-    <title>@ViewData["Title"] - GOV.UK</title>
+    <title>@fullTitle</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#1d70b8">
     <link rel="icon" sizes="48x48" href="/assets/images/favicon.ico">

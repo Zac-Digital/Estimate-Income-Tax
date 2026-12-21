@@ -17,7 +17,7 @@ public sealed class CheckAnswers(CookieService cookieService) : PageModel
     public string? PensionContributions { get; set; }
     public string? StudentLoan { get; set; }
     public string? PostgraduateLoan { get; set; }
-    
+
     public IActionResult OnGet()
     {
         GrossIncome = cookieService.Get(JourneyStage.Salary);

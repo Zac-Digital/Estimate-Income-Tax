@@ -2,21 +2,31 @@
 @model IncomeTax.Presentation.Web.Pages.HowManyHoursWorked
 
 @{
-    ViewData["Title"] = "Hours Worked Per Week";
+    ViewData["Title"] = "How many hours a week do you usually work?";
+    string? hoursWorkedError = ViewData.ModelState[nameof(Model.HoursWorked)]?.Errors.FirstOrDefault()?.ErrorMessage;
+    string formGroupClass = hoursWorkedError is null ? "govuk-form-group" : "govuk-form-group govuk-form-group--error";
+    string inputClass = hoursWorkedError is null ? "govuk-input govuk-input--width-4" : "govuk-input govuk-input--width-4 govuk-input--error";
+    string describedBy = hoursWorkedError is null ? "hours-worked-hint" : "hours-worked-hint hours-worked-error";
 }
 
-<form method="post">
-    <div class="govuk-form-group">
+<form method="post" novalidate>
+    <div class="@formGroupClass">
         <h1 class="govuk-label-wrapper">
             <label class="govuk-label govuk-label--xl" for="hours-worked">
                 How many hours a week do you usually work?
             </label>
         </h1>
         <div id="hours-worked-hint" class="govuk-hint">
-            If you don’t know, an approximate number is fine.
+            If you do not know, an approximate number is fine. You can enter decimals, for example 37.5.
         </div>
-        <input class="govuk-input govuk-input--width-10" id="hours-worked" data-testid="hours-worked" type="text"
-               inputmode="numeric" spellcheck="false" aria-describedby="hours-worked-hint" asp-for="HoursWorked">
+        @if (hoursWorkedError is not null)
+        {
+            <p id="hours-worked-error" class="govuk-error-message">
+                <span class="govuk-visually-hidden">Error:</span> @hoursWorkedError
+            </p>
+        }
+        <input class="@inputClass" id="hours-worked" data-testid="hours-worked" type="text"
+               inputmode="decimal" spellcheck="false" aria-describedby="@describedBy" asp-for="HoursWorked">
     </div>
 
     <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="button">
