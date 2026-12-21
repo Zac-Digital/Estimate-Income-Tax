@@ -7,12 +7,24 @@ namespace IncomeTax.Application.Journey;
 
 public static partial class JourneyInputParser
 {
-    private const decimal MinSalaryAmount = 0.01m;
-    private const decimal MaxSalaryAmount = 9_999_999.99m;
-    private const decimal MinMeasure = 0.01m;
-    private const decimal MaxDaysWorked = 7m;
-    private const decimal MaxHoursWorked = 168m;
+    private static readonly decimal MinSalaryAmount = 0.01m;
+    private static readonly decimal MaxSalaryAmount = 9_999_999.99m;
+    private static readonly decimal MinMeasure = 0.01m;
     private const int MaxDecimalPlaces = 2;
+
+    private static readonly DecimalMeasureSpec DaysWorkedSpec = new(
+        7m,
+        "Enter how many days a week you usually work",
+        "Days worked a week must be a number, like 5 or 3.5",
+        "Days worked a week must have 2 decimal places or fewer, like 3.5",
+        "Days worked a week must be between 0.01 and 7");
+
+    private static readonly DecimalMeasureSpec HoursWorkedSpec = new(
+        168m,
+        "Enter how many hours a week you usually work",
+        "Hours worked a week must be a number, like 40 or 37.5",
+        "Hours worked a week must have 2 decimal places or fewer, like 37.5",
+        "Hours worked a week must be between 0.01 and 168");
 
     private const NumberStyles DecimalNumberStyles =
         NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
@@ -112,29 +124,13 @@ public static partial class JourneyInputParser
         string? raw,
         out decimal days,
         [NotNullWhen(false)] out string? errorMessage) =>
-        TryParseDecimalMeasure(
-            raw,
-            MaxDaysWorked,
-            "Enter how many days a week you usually work",
-            "Days worked a week must be a number, like 5 or 3.5",
-            "Days worked a week must have 2 decimal places or fewer, like 3.5",
-            "Days worked a week must be between 0.01 and 7",
-            out days,
-            out errorMessage);
+        TryParseDecimalMeasure(raw, DaysWorkedSpec, out days, out errorMessage);
 
     public static bool TryParseHoursWorked(
         string? raw,
         out decimal hours,
         [NotNullWhen(false)] out string? errorMessage) =>
-        TryParseDecimalMeasure(
-            raw,
-            MaxHoursWorked,
-            "Enter how many hours a week you usually work",
-            "Hours worked a week must be a number, like 40 or 37.5",
-            "Hours worked a week must have 2 decimal places or fewer, like 37.5",
-            "Hours worked a week must be between 0.01 and 168",
-            out hours,
-            out errorMessage);
+        TryParseDecimalMeasure(raw, HoursWorkedSpec, out hours, out errorMessage);
 
     public static bool TryParseStatePension(
         string? raw,
@@ -166,18 +162,14 @@ public static partial class JourneyInputParser
 
     private static bool TryParseDecimalMeasure(
         string? raw,
-        decimal maxValue,
-        string missingMessage,
-        string malformedMessage,
-        string tooManyDecimalPlacesMessage,
-        string outOfRangeMessage,
+        DecimalMeasureSpec spec,
         out decimal value,
         [NotNullWhen(false)] out string? errorMessage)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
             value = 0m;
-            errorMessage = missingMessage;
+            errorMessage = spec.MissingMessage;
             return false;
         }
 
@@ -186,23 +178,23 @@ public static partial class JourneyInputParser
         if (!match.Success)
         {
             value = 0m;
-            errorMessage = malformedMessage;
+            errorMessage = spec.MalformedMessage;
             return false;
         }
 
         if (match.Groups["frac"].Length > MaxDecimalPlaces)
         {
             value = 0m;
-            errorMessage = tooManyDecimalPlacesMessage;
+            errorMessage = spec.TooManyDecimalPlacesMessage;
             return false;
         }
 
         if (!decimal.TryParse(trimmed, DecimalNumberStyles, CultureInfo.InvariantCulture, out decimal parsed) ||
             parsed < MinMeasure ||
-            parsed > maxValue)
+            parsed > spec.MaxValue)
         {
             value = 0m;
-            errorMessage = outOfRangeMessage;
+            errorMessage = spec.OutOfRangeMessage;
             return false;
         }
 
@@ -211,9 +203,16 @@ public static partial class JourneyInputParser
         return true;
     }
 
-    [GeneratedRegex(@"^(?:-£|£-|-|£)?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)(?:\.(?<frac>[0-9]+))?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^(?:-£|£-|-|£)?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+|[0-9]+)(?:\.(?<frac>[0-9]+))?$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex SalaryAmountRegex();
 
-    [GeneratedRegex(@"^-?[0-9]+(?:\.(?<frac>[0-9]+))?$", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
+    [GeneratedRegex(@"^-?[0-9]+(?:\.(?<frac>[0-9]+))?$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex DecimalMeasureRegex();
+
+    private sealed record DecimalMeasureSpec(
+        decimal MaxValue,
+        string MissingMessage,
+        string MalformedMessage,
+        string TooManyDecimalPlacesMessage,
+        string OutOfRangeMessage);
 }
