@@ -26,7 +26,7 @@
             </p>
         }
         <input class="@inputClass" id="days-worked" data-testid="days-worked" type="text"
-               inputmode="decimal" spellcheck="false" aria-describedby="@describedBy" asp-for="DaysWorked">
+               inputmode="decimal" spellcheck="false" aria-describedby="@describedBy" asp-for="DaysWorked" asp-format="{0:0.##}">
     </div>
 
     <button type="submit" class="govuk-button" data-module="govuk-button" data-testid="button">

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using IncomeTax.Application.Cookies;
 using IncomeTax.Domain.Journey;
 using IncomeTax.Presentation.Web.Pages;
@@ -23,7 +24,7 @@ public sealed class SalaryTests
     [InlineData(9999999.99, SalaryPeriod.Month)]
     [InlineData(2000, SalaryPeriod.EveryFourWeeks)]
     [InlineData(500, SalaryPeriod.Week)]
-    public void Validation_When_Input_Is_Valid_Passes(decimal amount, string period)
+    public void Validation_When_Input_Is_Valid_Passes(decimal amount, SalaryPeriod period)
     {
         Salary page = new(TestCookieServiceFactory.Create())
         {
@@ -57,9 +58,7 @@ public sealed class SalaryTests
             Period = SalaryPeriod.Year
         };
 
-        List<ValidationResult> results = Validate(page);
-
-        ValidationResult error = Assert.Single(results);
+        ValidationResult error = Assert.Single(Validate(page));
         Assert.Equal("Gross amount must be between £0.01 and £9,999,999.99", error.ErrorMessage);
     }
 
@@ -72,24 +71,20 @@ public sealed class SalaryTests
             Period = SalaryPeriod.Year
         };
 
-        List<ValidationResult> results = Validate(page);
-
-        ValidationResult error = Assert.Single(results);
+        ValidationResult error = Assert.Single(Validate(page));
         Assert.Equal("Gross amount must have 2 decimal places or fewer, like 18.50", error.ErrorMessage);
     }
 
     [Fact]
-    public void Validation_When_Period_Is_Not_Allowed_Returns_Period_Error()
+    public void Validation_When_Period_Is_Undefined_Returns_Period_Error()
     {
         Salary page = new(TestCookieServiceFactory.Create())
         {
             Amount = 35000m,
-            Period = "invalid"
+            Period = (SalaryPeriod)999
         };
 
-        List<ValidationResult> results = Validate(page);
-
-        ValidationResult error = Assert.Single(results);
+        ValidationResult error = Assert.Single(Validate(page));
         Assert.Equal("Select how often you are paid this amount", error.ErrorMessage);
     }
 
@@ -97,7 +92,7 @@ public sealed class SalaryTests
     public void OnGet_Populates_Amount_And_Period_From_Cookie()
     {
         CookieService cookieService = TestCookieServiceFactory.Create();
-        cookieService.Update(JourneyStage.Salary, "£450.50 a day");
+        cookieService.SaveState(new JourneyState(SalaryAmount: 450.50m, SalaryPeriod: SalaryPeriod.Day));
         Salary page = new(cookieService);
 
         page.OnGet();
@@ -116,17 +111,17 @@ public sealed class SalaryTests
         IActionResult result = page.OnPost();
 
         Assert.IsType<PageResult>(result);
-        Assert.Null(cookieService.Get(JourneyStage.Salary));
+        Assert.Equal(JourneyState.Empty, cookieService.GetState());
     }
 
     [Fact]
-    public void OnPost_When_Daily_Saves_Formatted_Salary_Removes_Hours_And_Redirects_To_Days()
+    public void OnPost_When_Daily_Normalises_Whole_Amount_Evicts_Hours_And_Redirects_To_Days()
     {
         CookieService cookieService = TestCookieServiceFactory.Create();
-        cookieService.Update(JourneyStage.HowManyHoursWorked, "40");
+        cookieService.SaveState(new JourneyState(SalaryAmount: 20m, SalaryPeriod: SalaryPeriod.Hour, HoursWorked: 40m));
         Salary page = new(cookieService)
         {
-            Amount = 450.00m,
+            Amount = decimal.Parse("450.00", CultureInfo.InvariantCulture),
             Period = SalaryPeriod.Day
         };
 
@@ -134,18 +129,20 @@ public sealed class SalaryTests
 
         RedirectToPageResult redirect = Assert.IsType<RedirectToPageResult>(result);
         Assert.Equal(nameof(JourneyStage.HowManyDaysWorked), redirect.PageName);
-        Assert.Equal("£450 a day", cookieService.Get(JourneyStage.Salary));
-        Assert.Null(cookieService.Get(JourneyStage.HowManyHoursWorked));
+        JourneyState state = cookieService.GetState();
+        Assert.Equal("450", state.SalaryAmount!.Value.ToString(CultureInfo.InvariantCulture));
+        Assert.Equal(SalaryPeriod.Day, state.SalaryPeriod);
+        Assert.Null(state.HoursWorked);
     }
 
     [Fact]
-    public void OnPost_When_Hourly_Saves_Formatted_Salary_Removes_Days_And_Redirects_To_Hours()
+    public void OnPost_When_Hourly_Preserves_Pence_Evicts_Days_And_Redirects_To_Hours()
     {
         CookieService cookieService = TestCookieServiceFactory.Create();
-        cookieService.Update(JourneyStage.HowManyDaysWorked, "5");
+        cookieService.SaveState(new JourneyState(SalaryAmount: 450m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 5m));
         Salary page = new(cookieService)
         {
-            Amount = 18.50m,
+            Amount = decimal.Parse("18.50", CultureInfo.InvariantCulture),
             Period = SalaryPeriod.Hour
         };
 
@@ -153,16 +150,17 @@ public sealed class SalaryTests
 
         RedirectToPageResult redirect = Assert.IsType<RedirectToPageResult>(result);
         Assert.Equal(nameof(JourneyStage.HowManyHoursWorked), redirect.PageName);
-        Assert.Equal("£18.50 an hour", cookieService.Get(JourneyStage.Salary));
-        Assert.Null(cookieService.Get(JourneyStage.HowManyDaysWorked));
+        JourneyState state = cookieService.GetState();
+        Assert.Equal("18.50", state.SalaryAmount!.Value.ToString(CultureInfo.InvariantCulture));
+        Assert.Equal(SalaryPeriod.Hour, state.SalaryPeriod);
+        Assert.Null(state.DaysWorked);
     }
 
     [Fact]
-    public void OnPost_When_Core_Period_Saves_Salary_Removes_Optional_Stages_And_Redirects_To_StatePension()
+    public void OnPost_When_Core_Period_Saves_Salary_Evicts_Optional_Stages_And_Redirects_To_StatePension()
     {
         CookieService cookieService = TestCookieServiceFactory.Create();
-        cookieService.Update(JourneyStage.HowManyDaysWorked, "5");
-        cookieService.Update(JourneyStage.HowManyHoursWorked, "40");
+        cookieService.SaveState(new JourneyState(SalaryAmount: 450m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 5m, HoursWorked: 40m));
         Salary page = new(cookieService)
         {
             Amount = 32768.64m,
@@ -173,8 +171,10 @@ public sealed class SalaryTests
 
         RedirectToPageResult redirect = Assert.IsType<RedirectToPageResult>(result);
         Assert.Equal(nameof(JourneyStage.StatePension), redirect.PageName);
-        Assert.Equal("£32,768.64 a year", cookieService.Get(JourneyStage.Salary));
-        Assert.Null(cookieService.Get(JourneyStage.HowManyDaysWorked));
-        Assert.Null(cookieService.Get(JourneyStage.HowManyHoursWorked));
+        JourneyState state = cookieService.GetState();
+        Assert.Equal(32768.64m, state.SalaryAmount);
+        Assert.Equal(SalaryPeriod.Year, state.SalaryPeriod);
+        Assert.Null(state.DaysWorked);
+        Assert.Null(state.HoursWorked);
     }
 }

@@ -33,253 +33,236 @@ public sealed class OnGetJourneyValidatorTests
     }
 
     [Theory]
-    [InlineData(nameof(JourneyStage.Index))]
-    [InlineData(nameof(JourneyStage.Salary))]
-    public void IsValid_When_Stage_Has_No_Prerequisites_Returns_True_With_NoRedirect(string stage)
+    [InlineData(JourneyStage.Index)]
+    [InlineData(JourneyStage.Salary)]
+    public void IsValid_When_Stage_Has_No_Prerequisites_Returns_True_With_NoRedirect(JourneyStage stage)
     {
-        bool isValid = _onGetJourneyValidator.IsValid(stage, out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(stage, out JourneyStage? redirectStage);
 
         Assert.True(isValid);
-        Assert.Null(redirectPage);
+        Assert.Null(redirectStage);
+    }
+
+    [Fact]
+    public void IsValid_When_Stage_HowManyDaysWorked_IsValid_Returns_True_With_NoRedirect()
+    {
+        _cookieService.SaveState(new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day));
+
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.HowManyDaysWorked, out JourneyStage? redirectStage);
+
+        Assert.True(isValid);
+        Assert.Null(redirectStage);
     }
 
     [Theory]
-    [InlineData("£100.10 a day")]
-    [InlineData("£100.10 A DAY")]
-    public void IsValid_When_Stage_HowManyDaysWorked_IsValid_Returns_True_With_NoRedirect(string salary)
+    [InlineData(32768, SalaryPeriod.Year)]
+    [InlineData(2048, SalaryPeriod.Month)]
+    [InlineData(2048, SalaryPeriod.EveryFourWeeks)]
+    [InlineData(512, SalaryPeriod.Week)]
+    [InlineData(20.20, SalaryPeriod.Hour)]
+    [InlineData(0, SalaryPeriod.Day)]
+    [InlineData(-1, SalaryPeriod.Day)]
+    public void IsValid_When_Stage_HowManyDaysWorked_IsNotValid_Returns_False_With_Redirect(decimal amount, SalaryPeriod period)
     {
-        _cookieService.Update(JourneyStage.Salary, salary);
+        _cookieService.SaveState(new JourneyState(SalaryAmount: amount, SalaryPeriod: period));
 
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyDaysWorked), out string? redirectPage);
-
-        Assert.True(isValid);
-        Assert.Null(redirectPage);
-    }
-
-    [Theory]
-    [InlineData("£32,768 a year")]
-    [InlineData("£2,048 a month")]
-    [InlineData("£2,048 every 4 weeks")]
-    [InlineData("£512 a week")]
-    [InlineData("£20.20 an hour")]
-    [InlineData("£512 invalid")]
-    [InlineData(null)]
-    public void IsValid_When_Stage_HowManyDaysWorked_IsNotValid_Returns_False_With_Redirect(string? salary)
-    {
-        if (salary is not null)
-            _cookieService.Update(JourneyStage.Salary, salary);
-
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyDaysWorked), out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.HowManyDaysWorked, out JourneyStage? redirectStage);
 
         Assert.False(isValid);
-        Assert.Equal(nameof(JourneyStage.Salary), redirectPage);
+        Assert.Equal(JourneyStage.Salary, redirectStage);
     }
 
-    [Theory]
-    [InlineData("£20.20 an hour")]
-    [InlineData("£20.20 AN HOUR")]
-    public void IsValid_When_Stage_HowManyHoursWorked_IsValid_Returns_True_With_NoRedirect(string salary)
+    [Fact]
+    public void IsValid_When_Stage_HowManyDaysWorked_Has_Empty_State_Returns_False_With_Salary_Redirect()
     {
-        _cookieService.Update(JourneyStage.Salary, salary);
-
-        bool isValid =
-            _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyHoursWorked), out string? redirectPage);
-
-        Assert.True(isValid);
-        Assert.Null(redirectPage);
-    }
-
-    [Theory]
-    [InlineData("£32,768 a year")]
-    [InlineData("£2,048 a month")]
-    [InlineData("£2,048 every 4 weeks")]
-    [InlineData("£512 a week")]
-    [InlineData("£100.10 a day")]
-    [InlineData("£512 invalid")]
-    [InlineData(null)]
-    public void IsValid_When_Stage_HowManyHoursWorked_IsNotValid_Returns_False_With_Redirect(string? salary)
-    {
-        if (salary is not null)
-            _cookieService.Update(JourneyStage.Salary, salary);
-
-        bool isValid =
-            _onGetJourneyValidator.IsValid(nameof(JourneyStage.HowManyHoursWorked), out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.HowManyDaysWorked, out JourneyStage? redirectStage);
 
         Assert.False(isValid);
-        Assert.Equal(nameof(JourneyStage.Salary), redirectPage);
+        Assert.Equal(JourneyStage.Salary, redirectStage);
     }
 
-    [Theory]
-    [InlineData("£32,768 a year")]
-    [InlineData("£32,768 A YEAR")]
-    [InlineData("£2,048 a month")]
-    [InlineData("£2,048 A MONTH")]
-    [InlineData("£2,048 every 4 weeks")]
-    [InlineData("£2,048 EVERY 4 WEEKS")]
-    [InlineData("£512 a week")]
-    [InlineData("£512 A WEEK")]
-    public void IsValid_When_Core_Stage_StatePension_IsValid_Returns_True_With_NoRedirect(string salary)
+    [Fact]
+    public void IsValid_When_Stage_HowManyHoursWorked_IsValid_Returns_True_With_NoRedirect()
     {
-        _cookieService.Update(JourneyStage.Salary, salary);
+        _cookieService.SaveState(new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour));
 
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.HowManyHoursWorked, out JourneyStage? redirectStage);
 
         Assert.True(isValid);
-        Assert.Null(redirectPage);
+        Assert.Null(redirectStage);
     }
 
     [Theory]
-    [InlineData("£100.10 a day", JourneyStage.HowManyDaysWorked, "5")]
-    [InlineData("£100.10 A DAY", JourneyStage.HowManyDaysWorked, "5")]
-    [InlineData("£20.20 an hour", JourneyStage.HowManyHoursWorked, "40")]
-    [InlineData("£20.20 AN HOUR", JourneyStage.HowManyHoursWorked, "40")]
-    public void IsValid_When_Optional_Stage_StatePension_IsValid_Returns_True_With_NoRedirect(
-        string salary, JourneyStage optionalStage, string optionalValue)
+    [InlineData(32768, SalaryPeriod.Year)]
+    [InlineData(2048, SalaryPeriod.Month)]
+    [InlineData(2048, SalaryPeriod.EveryFourWeeks)]
+    [InlineData(512, SalaryPeriod.Week)]
+    [InlineData(100.10, SalaryPeriod.Day)]
+    [InlineData(0, SalaryPeriod.Hour)]
+    [InlineData(-1, SalaryPeriod.Hour)]
+    public void IsValid_When_Stage_HowManyHoursWorked_IsNotValid_Returns_False_With_Redirect(decimal amount, SalaryPeriod period)
     {
-        _cookieService.Update(JourneyStage.Salary, salary);
-        _cookieService.Update(optionalStage, optionalValue);
+        _cookieService.SaveState(new JourneyState(SalaryAmount: amount, SalaryPeriod: period));
 
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.HowManyHoursWorked, out JourneyStage? redirectStage);
+
+        Assert.False(isValid);
+        Assert.Equal(JourneyStage.Salary, redirectStage);
+    }
+
+    [Theory]
+    [InlineData(SalaryPeriod.Year)]
+    [InlineData(SalaryPeriod.Month)]
+    [InlineData(SalaryPeriod.EveryFourWeeks)]
+    [InlineData(SalaryPeriod.Week)]
+    public void IsValid_When_Core_Stage_StatePension_IsValid_Returns_True_With_NoRedirect(SalaryPeriod period)
+    {
+        _cookieService.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: period));
+
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.StatePension, out JourneyStage? redirectStage);
 
         Assert.True(isValid);
-        Assert.Null(redirectPage);
+        Assert.Null(redirectStage);
     }
 
+    [Fact]
+    public void IsValid_When_Daily_Optional_Stage_StatePension_IsValid_Returns_True_With_NoRedirect()
+    {
+        _cookieService.SaveState(new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 3.5m));
+
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.StatePension, out JourneyStage? redirectStage);
+
+        Assert.True(isValid);
+        Assert.Null(redirectStage);
+    }
+
+    [Fact]
+    public void IsValid_When_Hourly_Optional_Stage_StatePension_IsValid_Returns_True_With_NoRedirect()
+    {
+        _cookieService.SaveState(new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, HoursWorked: 37.5m));
+
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.StatePension, out JourneyStage? redirectStage);
+
+        Assert.True(isValid);
+        Assert.Null(redirectStage);
+    }
+
+    public static TheoryData<decimal?, SalaryPeriod?, decimal?, decimal?, JourneyStage> InvalidStatePensionCases => new()
+    {
+        { null, null, null, null, JourneyStage.Salary },
+        { 0m, SalaryPeriod.Year, null, null, JourneyStage.Salary },
+        { 100m, null, null, null, JourneyStage.Salary },
+        { 100.10m, SalaryPeriod.Day, null, null, JourneyStage.HowManyDaysWorked },
+        { 100.10m, SalaryPeriod.Day, 0m, null, JourneyStage.HowManyDaysWorked },
+        { 20.20m, SalaryPeriod.Hour, null, null, JourneyStage.HowManyHoursWorked },
+        { 20.20m, SalaryPeriod.Hour, null, 0m, JourneyStage.HowManyHoursWorked },
+        { 32768m, SalaryPeriod.Year, 5m, null, JourneyStage.Salary },
+        { 32768m, SalaryPeriod.Year, null, 40m, JourneyStage.Salary },
+        { 100.10m, SalaryPeriod.Day, 5m, 40m, JourneyStage.Salary },
+        { 20.20m, SalaryPeriod.Hour, 5m, 40m, JourneyStage.Salary }
+    };
+
     [Theory]
-    [InlineData("£100.10 a day", null, JourneyStage.HowManyDaysWorked)]
-    [InlineData("£100.10 a day", "   ", JourneyStage.HowManyDaysWorked)]
-    [InlineData("£20.20 an hour", null, JourneyStage.HowManyHoursWorked)]
-    [InlineData("£20.20 an hour", "   ", JourneyStage.HowManyHoursWorked)]
-    [InlineData("£100 invalid", null, JourneyStage.Salary)]
-    [InlineData(null, null, JourneyStage.Salary)]
+    [MemberData(nameof(InvalidStatePensionCases))]
     public void IsValid_When_Stage_StatePension_IsNotValid_Returns_False_With_Redirect(
-        string? salary, string? optionalValue, JourneyStage expectedRedirect)
+        decimal? salaryAmount,
+        SalaryPeriod? salaryPeriod,
+        decimal? daysWorked,
+        decimal? hoursWorked,
+        JourneyStage expectedRedirect)
     {
-        if (salary is not null)
-            _cookieService.Update(JourneyStage.Salary, salary);
+        JourneyState state = new(salaryAmount, salaryPeriod, daysWorked, hoursWorked);
+        if (!state.IsEmpty)
+        {
+            _cookieService.SaveState(state);
+        }
 
-        if (optionalValue is not null)
-            _cookieService.Update(expectedRedirect, optionalValue);
-
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.StatePension, out JourneyStage? redirectStage);
 
         Assert.False(isValid);
-        Assert.Equal(expectedRedirect.ToString(), redirectPage);
+        Assert.Equal(expectedRedirect, redirectStage);
     }
 
     [Theory]
-    [InlineData("£32,768 a year", JourneyStage.HowManyDaysWorked, "5")]
-    [InlineData("£32,768 a year", JourneyStage.HowManyHoursWorked, "40")]
-    [InlineData("£100.10 a day", JourneyStage.HowManyHoursWorked, "40")]
-    [InlineData("£20.20 an hour", JourneyStage.HowManyDaysWorked, "5")]
-    public void IsValid_When_StatePension_Has_Stale_Optional_Stage_Returns_False_With_Salary_Redirect(
-        string salary, JourneyStage staleStage, string staleValue)
+    [InlineData(SalaryPeriod.Year)]
+    [InlineData(SalaryPeriod.Month)]
+    [InlineData(SalaryPeriod.EveryFourWeeks)]
+    [InlineData(SalaryPeriod.Week)]
+    public void IsValid_When_Core_Stage_CheckAnswers_IsValid_Returns_True_With_NoRedirect(SalaryPeriod period)
     {
-        _cookieService.Update(JourneyStage.Salary, salary);
-        _cookieService.Update(staleStage, staleValue);
+        _cookieService.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: period, OverStatePensionAge: false));
 
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.StatePension), out string? redirectPage);
-
-        Assert.False(isValid);
-        Assert.Equal(nameof(JourneyStage.Salary), redirectPage);
-    }
-
-    [Theory]
-    [InlineData("£32,768 a year")]
-    [InlineData("£2,048 a month")]
-    [InlineData("£2,048 every 4 weeks")]
-    [InlineData("£512 a week")]
-    public void IsValid_When_Core_Stage_CheckAnswers_IsValid_Returns_True_With_NoRedirect(string salary)
-    {
-        _cookieService.Update(JourneyStage.Salary, salary);
-        _cookieService.Update(JourneyStage.StatePension, "No");
-
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.CheckAnswers, out JourneyStage? redirectStage);
 
         Assert.True(isValid);
-        Assert.Null(redirectPage);
+        Assert.Null(redirectStage);
     }
 
-    [Theory]
-    [InlineData("£100.10 a day", JourneyStage.HowManyDaysWorked)]
-    [InlineData("£20.20 an hour", JourneyStage.HowManyHoursWorked)]
-    public void IsValid_When_Optional_Stage_CheckAnswers_IsValid_Returns_True_With_NoRedirect(
-        string salary, JourneyStage optionalStage)
+    [Fact]
+    public void IsValid_When_Daily_CheckAnswers_IsValid_Returns_True_With_NoRedirect()
     {
-        _cookieService.Update(JourneyStage.Salary, salary);
-        _cookieService.Update(optionalStage, "4");
-        _cookieService.Update(JourneyStage.StatePension, "No");
+        _cookieService.SaveState(new JourneyState(SalaryAmount: 100.10m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 4m, OverStatePensionAge: false));
 
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.CheckAnswers, out JourneyStage? redirectStage);
 
         Assert.True(isValid);
-        Assert.Null(redirectPage);
+        Assert.Null(redirectStage);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("   ")]
-    public void IsValid_When_StatePension_Is_Missing_On_CheckAnswers_Returns_False_With_StatePension_Redirect(
-        string? statePension)
+    [Fact]
+    public void IsValid_When_Hourly_CheckAnswers_IsValid_Returns_True_With_NoRedirect()
     {
-        _cookieService.Update(JourneyStage.Salary, "£32,768 a year");
-        if (statePension is not null)
-            _cookieService.Update(JourneyStage.StatePension, statePension);
+        _cookieService.SaveState(new JourneyState(SalaryAmount: 20.20m, SalaryPeriod: SalaryPeriod.Hour, HoursWorked: 37.5m, OverStatePensionAge: true));
 
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.CheckAnswers, out JourneyStage? redirectStage);
 
-        Assert.False(isValid);
-        Assert.Equal(nameof(JourneyStage.StatePension), redirectPage);
+        Assert.True(isValid);
+        Assert.Null(redirectStage);
     }
 
-    [Theory]
-    [InlineData(null, "No", nameof(JourneyStage.Salary))]
-    [InlineData(null, null, nameof(JourneyStage.Salary))]
-    [InlineData("£100.10 a day", "No", nameof(JourneyStage.HowManyDaysWorked))]
-    [InlineData("£100.10 a day", null, nameof(JourneyStage.HowManyDaysWorked))]
-    [InlineData("£20.20 an hour", "No", nameof(JourneyStage.HowManyHoursWorked))]
-    [InlineData("£20.20 an hour", null, nameof(JourneyStage.HowManyHoursWorked))]
-    public void IsValid_When_Prerequisites_Are_Missing_On_CheckAnswers_Returns_False_With_Earliest_Redirect(
-        string? salary, string? statePension, string expectedRedirect)
+    public static TheoryData<decimal?, SalaryPeriod?, decimal?, decimal?, bool?, JourneyStage> InvalidCheckAnswersCases => new()
     {
-        if (salary is not null)
-            _cookieService.Update(JourneyStage.Salary, salary);
-        if (statePension is not null)
-            _cookieService.Update(JourneyStage.StatePension, statePension);
-
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
-
-        Assert.False(isValid);
-        Assert.Equal(expectedRedirect, redirectPage);
-    }
+        { null, null, null, null, null, JourneyStage.Salary },
+        { null, null, null, null, false, JourneyStage.Salary },
+        { 32768m, SalaryPeriod.Year, null, null, null, JourneyStage.StatePension },
+        { 100.10m, SalaryPeriod.Day, null, null, false, JourneyStage.HowManyDaysWorked },
+        { 20.20m, SalaryPeriod.Hour, null, null, false, JourneyStage.HowManyHoursWorked },
+        { 32768m, SalaryPeriod.Year, 5m, null, false, JourneyStage.Salary },
+        { 32768m, SalaryPeriod.Year, null, 40m, false, JourneyStage.Salary },
+        { 100.10m, SalaryPeriod.Day, 5m, 40m, false, JourneyStage.Salary },
+        { 20.20m, SalaryPeriod.Hour, 5m, 40m, false, JourneyStage.Salary }
+    };
 
     [Theory]
-    [InlineData("£32,768 a year", "5", null)]
-    [InlineData("£32,768 a year", null, "40")]
-    [InlineData("£100.10 a day", "5", "40")]
-    [InlineData("£20.20 an hour", "5", "40")]
-    public void IsValid_When_CheckAnswers_Has_Conflicting_Or_Stale_Optional_Stage_Returns_False_With_Salary_Redirect(
-        string salary, string? daysWorked, string? hoursWorked)
+    [MemberData(nameof(InvalidCheckAnswersCases))]
+    public void IsValid_When_CheckAnswers_IsNotValid_Returns_False_With_Earliest_Redirect(
+        decimal? salaryAmount,
+        SalaryPeriod? salaryPeriod,
+        decimal? daysWorked,
+        decimal? hoursWorked,
+        bool? overStatePensionAge,
+        JourneyStage expectedRedirect)
     {
-        _cookieService.Update(JourneyStage.Salary, salary);
-        if (daysWorked is not null)
-            _cookieService.Update(JourneyStage.HowManyDaysWorked, daysWorked);
-        if (hoursWorked is not null)
-            _cookieService.Update(JourneyStage.HowManyHoursWorked, hoursWorked);
-        _cookieService.Update(JourneyStage.StatePension, "No");
+        JourneyState state = new(salaryAmount, salaryPeriod, daysWorked, hoursWorked, overStatePensionAge);
+        if (!state.IsEmpty)
+        {
+            _cookieService.SaveState(state);
+        }
 
-        bool isValid = _onGetJourneyValidator.IsValid(nameof(JourneyStage.CheckAnswers), out string? redirectPage);
+        bool isValid = _onGetJourneyValidator.IsValid(JourneyStage.CheckAnswers, out JourneyStage? redirectStage);
 
         Assert.False(isValid);
-        Assert.Equal(nameof(JourneyStage.Salary), redirectPage);
+        Assert.Equal(expectedRedirect, redirectStage);
     }
 
     [Fact]
     public void IsValid_When_Stage_Invalid_Throws_Exception()
     {
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            _onGetJourneyValidator.IsValid(Guid.NewGuid().ToString(), out string? _));
+            _onGetJourneyValidator.IsValid((JourneyStage)999, out JourneyStage? _));
 
-        Assert.Equal("currentPage", exception.ParamName);
+        Assert.Equal("currentStage", exception.ParamName);
+        Assert.Equal((JourneyStage)999, exception.ActualValue);
+        Assert.Contains("Unknown journey stage.", exception.Message);
     }
 }
