@@ -4,6 +4,7 @@ using IncomeTax.Domain.Cookies;
 using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 
@@ -27,6 +28,17 @@ public sealed class CookieServiceTests
         public void Advance(TimeSpan delta) => _utcNow = _utcNow.Add(delta);
     }
 
+    private sealed class StartedResponseFeature : IHttpResponseFeature
+    {
+        public int StatusCode { get; set; } = StatusCodes.Status200OK;
+        public string? ReasonPhrase { get; set; }
+        public IHeaderDictionary Headers { get; set; } = new HeaderDictionary();
+        public Stream Body { get; set; } = Stream.Null;
+        public bool HasStarted => true;
+        public void OnStarting(Func<object, Task> callback, object state) { }
+        public void OnCompleted(Func<object, Task> callback, object state) { }
+    }
+
     private static CookieServiceOptions CreateOptions(CookieSecurePolicy securePolicy = CookieSecurePolicy.Always)
     {
         CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
@@ -42,10 +54,16 @@ public sealed class CookieServiceTests
     private (CookieService Service, DefaultHttpContext Context) CreateService(
         CookieServiceOptions? options = null,
         string? requestCookieValue = null,
-        bool isHttps = true)
+        bool isHttps = true,
+        bool responseStarted = false)
     {
         DefaultHttpContext context = new();
         context.Request.Scheme = isHttps ? "https" : "http";
+
+        if (responseStarted)
+        {
+            context.Features.Set<IHttpResponseFeature>(new StartedResponseFeature());
+        }
 
         CookieServiceOptions resolvedOptions = options ?? CreateOptions();
         if (requestCookieValue is not null)
@@ -71,7 +89,10 @@ public sealed class CookieServiceTests
 
     private static void AssertCookieDeleted(HttpResponse response)
     {
-        string deleteHeader = Assert.Single(response.Headers.SetCookie)!;
+        string prefix = $"{CookieName}=";
+        string deleteHeader = Assert.Single(
+            response.Headers.SetCookie,
+            value => value is not null && value.StartsWith(prefix, StringComparison.Ordinal))!;
         Assert.StartsWith($"{CookieName}=;", deleteHeader, StringComparison.Ordinal);
         Assert.Contains("expires=Thu, 01 Jan 1970 00:00:00 GMT", deleteHeader, StringComparison.OrdinalIgnoreCase);
     }
@@ -174,7 +195,7 @@ public sealed class CookieServiceTests
         firstRequest.Remove(JourneyStage.HowManyDaysWorked);
 
         Assert.Equal(2, firstContext.Response.Headers.SetCookie.Count);
-        Assert.Contains(firstContext.Response.Headers.SetCookie, header => header == ".AspNetCore.Antiforgery=token; path=/; httponly");
+        Assert.Contains(".AspNetCore.Antiforgery=token; path=/; httponly", firstContext.Response.Headers.SetCookie.ToArray());
 
         (CookieService secondRequest, _) = CreateService(requestCookieValue: ExtractCookieValue(firstContext.Response));
         Assert.Equal("£32,768 a year", secondRequest.Get(JourneyStage.Salary));
@@ -213,13 +234,28 @@ public sealed class CookieServiceTests
     }
 
     [Fact]
-    public void Update_Followed_By_Remove_Of_Last_Key_In_Same_Request_Emits_Single_Deletion_Cookie()
+    public void Update_Followed_By_Remove_Of_Last_Key_In_Same_Request_Emits_Single_Deletion_Cookie_And_Preserves_Sibling_Cookies()
     {
         (CookieService request, DefaultHttpContext context) = CreateService();
+        context.Response.Headers.SetCookie = new StringValues(".AspNetCore.Antiforgery=token; path=/; httponly");
+
         request.Update(JourneyStage.Salary, "£32,768 a year");
         request.Remove(JourneyStage.Salary);
 
+        Assert.Equal(2, context.Response.Headers.SetCookie.Count);
+        Assert.Contains(".AspNetCore.Antiforgery=token; path=/; httponly", context.Response.Headers.SetCookie.ToArray());
         AssertCookieDeleted(context.Response);
+    }
+
+    [Fact]
+    public void Write_And_Delete_When_Response_Has_Started_Skip_Header_Mutation()
+    {
+        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService(responseStarted: true);
+        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
+        Assert.Empty(writeContext.Response.Headers.SetCookie.ToArray());
+
+        writeRequest.Remove(JourneyStage.Salary);
+        Assert.Empty(writeContext.Response.Headers.SetCookie.ToArray());
     }
 
     [Fact]
