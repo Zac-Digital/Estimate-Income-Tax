@@ -37,9 +37,10 @@ public sealed class Salary(CookieService cookieService) : PageModel
         }
 
         decimal normalisedAmount = Amount!.Value % 1 == 0 ? decimal.Truncate(Amount.Value) : Amount.Value;
-        cookieService.SaveState(cookieService.GetState().WithSalary(normalisedAmount, Period!.Value));
+        SalaryPeriod period = Period!.Value;
+        cookieService.UpdateState(state => state.WithSalary(normalisedAmount, period));
 
-        return Period.Value switch
+        return period switch
         {
             SalaryPeriod.Day => RedirectToPage(nameof(JourneyStage.HowManyDaysWorked)),
             SalaryPeriod.Hour => RedirectToPage(nameof(JourneyStage.HowManyHoursWorked)),

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace IncomeTax.Domain.Journey;
 
 public sealed record JourneyState(
@@ -9,6 +11,7 @@ public sealed record JourneyState(
 {
     public static JourneyState Empty { get; } = new();
 
+    [JsonIgnore]
     public bool IsEmpty =>
         SalaryAmount is null &&
         SalaryPeriod is null &&

@@ -24,7 +24,7 @@ public sealed class StatePension(CookieService cookieService) : PageModel
             return Page();
         }
 
-        cookieService.SaveState(cookieService.GetState() with { OverStatePensionAge = Pensioner!.Value });
+        cookieService.UpdateState(state => state with { OverStatePensionAge = Pensioner!.Value });
 
         return RedirectToPage(nameof(JourneyStage.CheckAnswers));
     }

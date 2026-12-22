@@ -365,4 +365,43 @@ public sealed class CookieServiceTests
         Assert.Equal(JourneyState.Empty, service.GetState());
         AssertCookieDeleted(context.Response);
     }
+
+    [Fact]
+    public void UpdateState_When_Update_Is_Null_Throws_ArgumentNullException()
+    {
+        (CookieService service, _) = CreateService();
+
+        Assert.Throws<ArgumentNullException>(() => service.UpdateState(null!));
+    }
+
+    [Fact]
+    public void UpdateState_Loads_Existing_State_And_Writes_Cookie_Once()
+    {
+        (CookieService seedRequest, DefaultHttpContext seedContext) = CreateService();
+        seedRequest.SaveState(new JourneyState(SalaryAmount: 450m, SalaryPeriod: SalaryPeriod.Day));
+        string initialCookie = ExtractCookieValue(seedContext.Response);
+
+        (CookieService updateRequest, DefaultHttpContext updateContext) = CreateService(requestCookieValue: initialCookie);
+        updateRequest.UpdateState(state => state with { DaysWorked = 3.5m });
+
+        Assert.Single(updateContext.Response.Headers.SetCookie);
+        (CookieService verifyRequest, _) = CreateService(requestCookieValue: ExtractCookieValue(updateContext.Response));
+        Assert.Equal(
+            new JourneyState(SalaryAmount: 450m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 3.5m),
+            verifyRequest.GetState());
+    }
+
+    [Fact]
+    public void SaveState_Omits_Null_Properties_And_IsEmpty_From_Serialised_Json()
+    {
+        (CookieService service, DefaultHttpContext context) = CreateService();
+        service.SaveState(new JourneyState(SalaryAmount: 32768.64m, SalaryPeriod: SalaryPeriod.Year));
+
+        string decryptedJson = _provider.CreateProtector(ProtectorPurpose).Unprotect(ExtractCookieValue(context.Response));
+
+        Assert.DoesNotContain("IsEmpty", decryptedJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("DaysWorked", decryptedJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("HoursWorked", decryptedJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("OverStatePensionAge", decryptedJson, StringComparison.Ordinal);
+    }
 }

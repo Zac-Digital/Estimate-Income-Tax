@@ -28,7 +28,7 @@ public sealed class HowManyHoursWorked(CookieService cookieService) : PageModel
             return Page();
         }
 
-        cookieService.SaveState(cookieService.GetState() with { HoursWorked = HoursWorked!.Value });
+        cookieService.UpdateState(state => state with { HoursWorked = HoursWorked!.Value });
 
         return RedirectToPage(nameof(StatePension));
     }

@@ -20,6 +20,7 @@ public sealed class CookieService
 
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
     };
 
@@ -76,6 +77,15 @@ public sealed class CookieService
         HttpContext context = GetHttpContext();
         _state = state;
         WriteCookie(context, state);
+    }
+
+    public void UpdateState(Func<JourneyState, JourneyState> update)
+    {
+        ArgumentNullException.ThrowIfNull(update);
+
+        HttpContext context = GetHttpContext();
+        JourneyState current = LoadState(context);
+        SaveState(update(current));
     }
 
     public void Clear()
