@@ -45,21 +45,4 @@ public sealed class ErrorTests
         Assert.Equal(expectedStatusCode, context.Response.StatusCode);
         Assert.Equal(expectedIsNotFound, page.IsNotFound);
     }
-
-    [Theory]
-    [InlineData(400, 400, false)]
-    [InlineData(404, 404, true)]
-    [InlineData(null, 500, false)]
-    public void OnPost_Delegates_To_OnGet(
-        int? routeStatusCode,
-        int expectedStatusCode,
-        bool expectedIsNotFound)
-    {
-        (Error page, DefaultHttpContext context) = CreatePage();
-
-        page.OnPost(routeStatusCode);
-
-        Assert.Equal(expectedStatusCode, context.Response.StatusCode);
-        Assert.Equal(expectedIsNotFound, page.IsNotFound);
-    }
 }

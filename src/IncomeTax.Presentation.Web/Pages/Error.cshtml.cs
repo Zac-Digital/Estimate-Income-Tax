@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace IncomeTax.Presentation.Web.Pages;
 
-[IgnoreAntiforgeryToken]
 [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
 public sealed class Error : PageModel
 {
@@ -18,6 +17,4 @@ public sealed class Error : PageModel
         IsNotFound = resolvedStatusCode == StatusCodes.Status404NotFound;
         Response.StatusCode = resolvedStatusCode;
     }
-
-    public void OnPost(int? statusCode) => OnGet(statusCode);
 }
