@@ -36,23 +36,22 @@ public sealed class StatePensionTests
     }
 
     [Theory]
-    [InlineData("Yes", true)]
-    [InlineData("No", false)]
-    [InlineData(null, null)]
-    [InlineData("Unknown", null)]
-    public void OnGet_Populates_Pensioner_From_Cookie(string? stored, bool? expected)
+    [InlineData(true)]
+    [InlineData(false)]
+    [InlineData(null)]
+    public void OnGet_Populates_Pensioner_From_Cookie(bool? stored)
     {
         CookieService cookieService = TestCookieServiceFactory.Create();
         if (stored is not null)
         {
-            cookieService.Update(JourneyStage.StatePension, stored);
+            cookieService.SaveState(new JourneyState(OverStatePensionAge: stored));
         }
 
         StatePension page = new(cookieService);
 
         page.OnGet();
 
-        Assert.Equal(expected, page.Pensioner);
+        Assert.Equal(stored, page.Pensioner);
     }
 
     [Fact]
@@ -65,21 +64,24 @@ public sealed class StatePensionTests
         IActionResult result = page.OnPost();
 
         Assert.IsType<PageResult>(result);
-        Assert.Null(cookieService.Get(JourneyStage.StatePension));
+        Assert.Equal(JourneyState.Empty, cookieService.GetState());
     }
 
     [Theory]
-    [InlineData(true, "Yes")]
-    [InlineData(false, "No")]
-    public void OnPost_When_Valid_Stores_Answer_And_Redirects_To_CheckAnswers(bool pensioner, string expectedStored)
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnPost_When_Valid_Stores_Answer_And_Redirects_To_CheckAnswers(bool pensioner)
     {
         CookieService cookieService = TestCookieServiceFactory.Create();
+        cookieService.SaveState(new JourneyState(SalaryAmount: 50000m, SalaryPeriod: SalaryPeriod.Year));
         StatePension page = new(cookieService) { Pensioner = pensioner };
 
         IActionResult result = page.OnPost();
 
         RedirectToPageResult redirect = Assert.IsType<RedirectToPageResult>(result);
         Assert.Equal(nameof(JourneyStage.CheckAnswers), redirect.PageName);
-        Assert.Equal(expectedStored, cookieService.Get(JourneyStage.StatePension));
+        JourneyState state = cookieService.GetState();
+        Assert.Equal(50000m, state.SalaryAmount);
+        Assert.Equal(pensioner, state.OverStatePensionAge);
     }
 }

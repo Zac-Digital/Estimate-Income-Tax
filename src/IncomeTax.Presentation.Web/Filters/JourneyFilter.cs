@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using IncomeTax.Application.Journey;
+using IncomeTax.Domain.Journey;
 using IncomeTax.Presentation.Web.Pages;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -27,9 +28,9 @@ public sealed class JourneyFilter(
 
     public void OnPageHandlerExecuting(PageHandlerExecutingContext context)
     {
-        string currentPage = context.ActionDescriptor.ViewEnginePath.TrimStart('/');
-        if (onGetJourneyValidator.IsValid(currentPage, out string? redirectPage)) return;
-        context.Result = new RedirectToPageResult(redirectPage);
+        JourneyStage currentStage = Enum.Parse<JourneyStage>(context.ActionDescriptor.ViewEnginePath.TrimStart('/'));
+        if (onGetJourneyValidator.IsValid(currentStage, out JourneyStage? redirectStage)) return;
+        context.Result = new RedirectToPageResult(redirectStage!.Value.ToString());
     }
 
     public void OnPageHandlerSelected(PageHandlerSelectedContext context) { }
@@ -39,8 +40,8 @@ public sealed class JourneyFilter(
         if (!HttpMethods.IsPost(context.HttpContext.Request.Method)) return;
         if (!context.ModelState.IsValid || context.Exception is not null || context.Result is not RedirectToPageResult) return;
 
-        string currentPage = context.ActionDescriptor.ViewEnginePath.TrimStart('/');
-        if (onPostJourneyValidator.ShouldNavigateToCheckAnswers(currentPage))
+        JourneyStage currentStage = Enum.Parse<JourneyStage>(context.ActionDescriptor.ViewEnginePath.TrimStart('/'));
+        if (onPostJourneyValidator.ShouldNavigateToCheckAnswers(currentStage))
             context.Result = new RedirectToPageResult(nameof(CheckAnswers));
     }
 }

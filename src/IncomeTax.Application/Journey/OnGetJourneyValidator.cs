@@ -5,34 +5,34 @@ namespace IncomeTax.Application.Journey;
 
 public sealed class OnGetJourneyValidator(CookieService cookieService)
 {
-    public bool IsValid(string currentPage, out string? redirectPage)
+    public bool IsValid(JourneyStage currentStage, out JourneyStage? redirectStage)
     {
-        return currentPage switch
+        return currentStage switch
         {
-            nameof(JourneyStage.Index) or nameof(JourneyStage.Salary) => AlwaysValid(out redirectPage),
-            nameof(JourneyStage.HowManyDaysWorked) => ValidateOptionalStage(SalaryPeriod.Day, out redirectPage),
-            nameof(JourneyStage.HowManyHoursWorked) => ValidateOptionalStage(SalaryPeriod.Hour, out redirectPage),
-            nameof(JourneyStage.StatePension) => JourneyStateRules.TryValidateBeforeStatePension(cookieService, out redirectPage),
-            nameof(JourneyStage.CheckAnswers) => JourneyStateRules.TryValidateComplete(cookieService, out redirectPage),
-            _ => throw new ArgumentOutOfRangeException(nameof(currentPage))
+            JourneyStage.Index or JourneyStage.Salary => AlwaysValid(out redirectStage),
+            JourneyStage.HowManyDaysWorked => ValidateOptionalStage(SalaryPeriod.Day, out redirectStage),
+            JourneyStage.HowManyHoursWorked => ValidateOptionalStage(SalaryPeriod.Hour, out redirectStage),
+            JourneyStage.StatePension => JourneyStateRules.TryValidateBeforeStatePension(cookieService.GetState(), out redirectStage),
+            JourneyStage.CheckAnswers => JourneyStateRules.TryValidateComplete(cookieService.GetState(), out redirectStage),
+            _ => throw new ArgumentOutOfRangeException(nameof(currentStage), currentStage, "Unknown journey stage.")
         };
     }
 
-    private static bool AlwaysValid(out string? redirectPage)
+    private static bool AlwaysValid(out JourneyStage? redirectStage)
     {
-        redirectPage = null;
+        redirectStage = null;
         return true;
     }
 
-    private bool ValidateOptionalStage(string expectedPeriod, out string? redirectPage)
+    private bool ValidateOptionalStage(SalaryPeriod expectedPeriod, out JourneyStage? redirectStage)
     {
-        if (JourneyStateRules.HasPeriod(cookieService, expectedPeriod))
+        if (JourneyStateRules.HasPeriod(cookieService.GetState(), expectedPeriod))
         {
-            redirectPage = null;
+            redirectStage = null;
             return true;
         }
 
-        redirectPage = nameof(JourneyStage.Salary);
+        redirectStage = JourneyStage.Salary;
         return false;
     }
 }

@@ -127,35 +127,51 @@ public sealed class CookieServiceTests
     {
         CookieService service = new(new HttpContextAccessor(), _provider, _time, Options.Create(CreateOptions()));
 
-        InvalidOperationException getException = Assert.Throws<InvalidOperationException>(() => service.Get(JourneyStage.Salary));
-        InvalidOperationException updateException = Assert.Throws<InvalidOperationException>(() => service.Update(JourneyStage.Salary, "£32,768 a year"));
-        InvalidOperationException removeException = Assert.Throws<InvalidOperationException>(() => service.Remove(JourneyStage.Salary));
+        InvalidOperationException getException = Assert.Throws<InvalidOperationException>(() => service.GetState());
+        InvalidOperationException saveException = Assert.Throws<InvalidOperationException>(() =>
+            service.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year)));
+        InvalidOperationException clearException = Assert.Throws<InvalidOperationException>(service.Clear);
 
         Assert.Equal("No active HTTP context is available.", getException.Message);
-        Assert.Equal("No active HTTP context is available.", updateException.Message);
-        Assert.Equal("No active HTTP context is available.", removeException.Message);
+        Assert.Equal("No active HTTP context is available.", saveException.Message);
+        Assert.Equal("No active HTTP context is available.", clearException.Message);
+    }
+
+    [Fact]
+    public void SaveState_When_State_Is_Null_Throws_ArgumentNullException()
+    {
+        (CookieService service, _) = CreateService();
+
+        ArgumentNullException exception = Assert.Throws<ArgumentNullException>(() => service.SaveState(null!));
+
+        Assert.Equal("state", exception.ParamName);
     }
 
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    public void Get_When_Cookie_Is_Missing_Or_Empty_Returns_Null_Without_Setting_Cookie(string? requestCookieValue)
+    public void GetState_When_Cookie_Is_Missing_Or_Empty_Returns_Empty_Without_Setting_Cookie(string? requestCookieValue)
     {
         (CookieService service, DefaultHttpContext context) = CreateService(requestCookieValue: requestCookieValue);
 
-        Assert.Null(service.Get(JourneyStage.Salary));
+        Assert.Equal(JourneyState.Empty, service.GetState());
         Assert.Empty(context.Response.Headers.SetCookie.ToArray());
     }
 
     [Fact]
-    public void Update_Persists_Encrypted_Cookie_With_Configured_Attributes_Across_Requests()
+    public void SaveState_Persists_Encrypted_Typed_State_With_Configured_Attributes_Across_Requests()
     {
+        JourneyState expected = new(
+            SalaryAmount: 32768.64m,
+            SalaryPeriod: SalaryPeriod.Year,
+            OverStatePensionAge: false);
+
         (CookieService firstRequest, DefaultHttpContext firstContext) = CreateService();
-        firstRequest.Update(JourneyStage.Salary, "£32,768 a year");
+        firstRequest.SaveState(expected);
 
         string setCookie = Assert.Single(firstContext.Response.Headers.SetCookie)!;
         string cookieValue = ExtractCookieValue(firstContext.Response);
-        Assert.DoesNotContain("32,768", cookieValue, StringComparison.Ordinal);
+        Assert.DoesNotContain("32768", cookieValue, StringComparison.Ordinal);
         Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=lax", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("path=/", setCookie, StringComparison.OrdinalIgnoreCase);
@@ -164,7 +180,7 @@ public sealed class CookieServiceTests
         Assert.DoesNotContain("expires=", setCookie, StringComparison.OrdinalIgnoreCase);
 
         (CookieService secondRequest, _) = CreateService(requestCookieValue: cookieValue);
-        Assert.Equal("£32,768 a year", secondRequest.Get(JourneyStage.Salary));
+        Assert.Equal(expected, secondRequest.GetState());
     }
 
     [Theory]
@@ -173,11 +189,11 @@ public sealed class CookieServiceTests
     [InlineData(CookieSecurePolicy.None, true, false)]
     [InlineData(CookieSecurePolicy.SameAsRequest, true, true)]
     [InlineData(CookieSecurePolicy.SameAsRequest, false, false)]
-    public void Update_Applies_Configured_CookieSecurePolicy(
+    public void SaveState_Applies_Configured_CookieSecurePolicy(
         CookieSecurePolicy policy, bool isHttps, bool expectedSecure)
     {
         (CookieService service, DefaultHttpContext context) = CreateService(CreateOptions(policy), isHttps: isHttps);
-        service.Update(JourneyStage.Salary, "£32,768 a year");
+        service.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year));
 
         string setCookie = Assert.Single(context.Response.Headers.SetCookie)!;
         Assert.Equal(expectedSecure, setCookie.Contains("; secure", StringComparison.OrdinalIgnoreCase));
@@ -189,197 +205,203 @@ public sealed class CookieServiceTests
         (CookieService firstRequest, DefaultHttpContext firstContext) = CreateService();
         firstContext.Response.Headers.SetCookie = new StringValues(".AspNetCore.Antiforgery=token; path=/; httponly");
 
-        firstRequest.Update(JourneyStage.Salary, "£100 a day");
-        firstRequest.Update(JourneyStage.HowManyDaysWorked, "5");
-        firstRequest.Update(JourneyStage.Salary, "£32,768 a year");
-        firstRequest.Remove(JourneyStage.HowManyDaysWorked);
+        firstRequest.SaveState(new JourneyState(SalaryAmount: 100m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 5m));
+        firstRequest.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year));
 
         Assert.Equal(2, firstContext.Response.Headers.SetCookie.Count);
         Assert.Contains(".AspNetCore.Antiforgery=token; path=/; httponly", firstContext.Response.Headers.SetCookie.ToArray());
 
         (CookieService secondRequest, _) = CreateService(requestCookieValue: ExtractCookieValue(firstContext.Response));
-        Assert.Equal("£32,768 a year", secondRequest.Get(JourneyStage.Salary));
-        Assert.Null(secondRequest.Get(JourneyStage.HowManyDaysWorked));
+        JourneyState actual = secondRequest.GetState();
+        Assert.Equal(32768m, actual.SalaryAmount);
+        Assert.Equal(SalaryPeriod.Year, actual.SalaryPeriod);
+        Assert.Null(actual.DaysWorked);
     }
 
     [Fact]
-    public void Remove_When_Key_Is_Missing_Does_Not_Set_Cookie()
-    {
-        (CookieService emptyRequest, DefaultHttpContext emptyContext) = CreateService();
-        emptyRequest.Remove(JourneyStage.Salary);
-        Assert.Empty(emptyContext.Response.Headers.SetCookie.ToArray());
-
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
-
-        (CookieService missingKeyRequest, DefaultHttpContext missingKeyContext) = CreateService(
-            requestCookieValue: ExtractCookieValue(writeContext.Response));
-        missingKeyRequest.Remove(JourneyStage.HowManyDaysWorked);
-
-        Assert.Empty(missingKeyContext.Response.Headers.SetCookie.ToArray());
-    }
-
-    [Fact]
-    public void Remove_When_Last_Key_Removed_Deletes_Cookie()
-    {
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
-
-        (CookieService removeRequest, DefaultHttpContext removeContext) = CreateService(
-            requestCookieValue: ExtractCookieValue(writeContext.Response));
-        removeRequest.Remove(JourneyStage.Salary);
-
-        AssertCookieDeleted(removeContext.Response);
-        Assert.Null(removeRequest.Get(JourneyStage.Salary));
-    }
-
-    [Fact]
-    public void Update_Followed_By_Remove_Of_Last_Key_In_Same_Request_Emits_Single_Deletion_Cookie_And_Preserves_Sibling_Cookies()
+    public void SaveState_With_Empty_State_Strips_Earlier_Journey_Cookie_And_Preserves_Sibling_Cookies()
     {
         (CookieService request, DefaultHttpContext context) = CreateService();
         context.Response.Headers.SetCookie = new StringValues(".AspNetCore.Antiforgery=token; path=/; httponly");
 
-        request.Update(JourneyStage.Salary, "£32,768 a year");
-        request.Remove(JourneyStage.Salary);
+        request.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year));
+        request.SaveState(JourneyState.Empty);
 
         Assert.Equal(2, context.Response.Headers.SetCookie.Count);
         Assert.Contains(".AspNetCore.Antiforgery=token; path=/; httponly", context.Response.Headers.SetCookie.ToArray());
         AssertCookieDeleted(context.Response);
+        Assert.Equal(JourneyState.Empty, request.GetState());
+    }
+
+    [Fact]
+    public void Clear_Strips_Earlier_Journey_Cookie_And_Preserves_Sibling_Cookies()
+    {
+        (CookieService request, DefaultHttpContext context) = CreateService();
+        context.Response.Headers.SetCookie = new StringValues(".AspNetCore.Antiforgery=token; path=/; httponly");
+
+        request.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year));
+        request.Clear();
+
+        Assert.Equal(2, context.Response.Headers.SetCookie.Count);
+        Assert.Contains(".AspNetCore.Antiforgery=token; path=/; httponly", context.Response.Headers.SetCookie.ToArray());
+        AssertCookieDeleted(context.Response);
+        Assert.Equal(JourneyState.Empty, request.GetState());
     }
 
     [Fact]
     public void Write_And_Delete_When_Response_Has_Started_Skip_Header_Mutation()
     {
         (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService(responseStarted: true);
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
+        writeRequest.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year));
         Assert.Empty(writeContext.Response.Headers.SetCookie.ToArray());
 
-        writeRequest.Remove(JourneyStage.Salary);
+        writeRequest.Clear();
         Assert.Empty(writeContext.Response.Headers.SetCookie.ToArray());
     }
 
     [Fact]
-    public void Get_Before_IdleTimeout_Slides_Expiration_Window_Once_Per_Request()
+    public void GetState_Before_IdleTimeout_Slides_Expiration_Window_Once_Per_Request()
     {
+        JourneyState expected = new(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year);
         (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
+        writeRequest.SaveState(expected);
         string initialCookie = ExtractCookieValue(writeContext.Response);
 
         _time.Advance(TimeSpan.FromMinutes(9) + TimeSpan.FromSeconds(59));
         (CookieService readRequest, DefaultHttpContext readContext) = CreateService(requestCookieValue: initialCookie);
-        Assert.Equal("£32,768 a year", readRequest.Get(JourneyStage.Salary));
+        Assert.Equal(expected, readRequest.GetState());
         string refreshedCookie = ExtractCookieValue(readContext.Response);
 
-        Assert.Equal("£32,768 a year", readRequest.Get(JourneyStage.Salary));
+        Assert.Equal(expected, readRequest.GetState());
         Assert.Single(readContext.Response.Headers.SetCookie);
         Assert.Equal(refreshedCookie, ExtractCookieValue(readContext.Response));
 
         _time.Advance(TimeSpan.FromMinutes(9) + TimeSpan.FromSeconds(59));
         (CookieService thirdRequest, _) = CreateService(requestCookieValue: refreshedCookie);
-        Assert.Equal("£32,768 a year", thirdRequest.Get(JourneyStage.Salary));
+        Assert.Equal(expected, thirdRequest.GetState());
 
         (CookieService replayRequest, DefaultHttpContext replayContext) = CreateService(requestCookieValue: initialCookie);
-        Assert.Null(replayRequest.Get(JourneyStage.Salary));
+        Assert.Equal(JourneyState.Empty, replayRequest.GetState());
         AssertCookieDeleted(replayContext.Response);
-    }
-
-    [Fact]
-    public void Get_After_NoOp_Remove_In_Same_Request_Still_Slides_Expiration_Window()
-    {
-        (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
-        string initialCookie = ExtractCookieValue(writeContext.Response);
-
-        _time.Advance(TimeSpan.FromMinutes(9));
-        (CookieService secondRequest, DefaultHttpContext secondContext) = CreateService(requestCookieValue: initialCookie);
-        secondRequest.Remove(JourneyStage.HowManyDaysWorked);
-        Assert.Empty(secondContext.Response.Headers.SetCookie.ToArray());
-
-        Assert.Equal("£32,768 a year", secondRequest.Get(JourneyStage.Salary));
-        string refreshedCookie = ExtractCookieValue(secondContext.Response);
-
-        _time.Advance(TimeSpan.FromMinutes(9));
-        (CookieService thirdRequest, _) = CreateService(requestCookieValue: refreshedCookie);
-        Assert.Equal("£32,768 a year", thirdRequest.Get(JourneyStage.Salary));
     }
 
     [Theory]
     [InlineData(600)]
     [InlineData(601)]
-    public void Get_At_Or_After_IdleTimeout_Returns_Null_And_Deletes_Cookie(int elapsedSeconds)
+    public void GetState_At_Or_After_IdleTimeout_Returns_Empty_And_Deletes_Cookie(int elapsedSeconds)
     {
         (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
+        writeRequest.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year));
         string cookieValue = ExtractCookieValue(writeContext.Response);
 
         _time.Advance(TimeSpan.FromSeconds(elapsedSeconds));
         (CookieService expiredRequest, DefaultHttpContext expiredContext) = CreateService(requestCookieValue: cookieValue);
 
-        Assert.Null(expiredRequest.Get(JourneyStage.Salary));
+        Assert.Equal(JourneyState.Empty, expiredRequest.GetState());
         AssertCookieDeleted(expiredContext.Response);
     }
 
     [Fact]
-    public void Update_When_Incoming_Cookie_Is_Expired_Discards_Stale_Values_And_Writes_Fresh_Cookie()
+    public void SaveState_When_Incoming_Cookie_Is_Expired_Replaces_With_Fresh_State()
     {
         (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
-        writeRequest.Update(JourneyStage.StatePension, "No");
+        writeRequest.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year, OverStatePensionAge: false));
         string expiredCookie = ExtractCookieValue(writeContext.Response);
 
         _time.Advance(TimeSpan.FromMinutes(11));
         (CookieService freshRequest, DefaultHttpContext freshContext) = CreateService(requestCookieValue: expiredCookie);
-        freshRequest.Update(JourneyStage.Salary, "£45,000 a year");
+        JourneyState freshState = new(SalaryAmount: 45000m, SalaryPeriod: SalaryPeriod.Year);
+        freshRequest.SaveState(freshState);
 
         Assert.Single(freshContext.Response.Headers.SetCookie);
         (CookieService verifyRequest, _) = CreateService(requestCookieValue: ExtractCookieValue(freshContext.Response));
-        Assert.Equal("£45,000 a year", verifyRequest.Get(JourneyStage.Salary));
-        Assert.Null(verifyRequest.Get(JourneyStage.StatePension));
+        Assert.Equal(freshState, verifyRequest.GetState());
     }
 
     [Fact]
-    public void Get_When_Cookie_Is_Tampered_Returns_Null_And_Deletes_Cookie()
+    public void GetState_When_Cookie_Is_Tampered_Returns_Empty_And_Deletes_Cookie()
     {
         (CookieService writeRequest, DefaultHttpContext writeContext) = CreateService();
-        writeRequest.Update(JourneyStage.Salary, "£32,768 a year");
+        writeRequest.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year));
         string validCookie = ExtractCookieValue(writeContext.Response);
         string tamperedCookie = validCookie[..^1] + (validCookie[^1] == 'A' ? 'B' : 'A');
 
         (CookieService tamperedRequest, DefaultHttpContext tamperedContext) = CreateService(requestCookieValue: tamperedCookie);
 
-        Assert.Null(tamperedRequest.Get(JourneyStage.Salary));
+        Assert.Equal(JourneyState.Empty, tamperedRequest.GetState());
         AssertCookieDeleted(tamperedContext.Response);
     }
 
     [Theory]
     [InlineData("IncomeTax.Journey.Cookie")]
     [InlineData("")]
-    public void Get_When_Cookie_Protected_With_Different_Purpose_Returns_Null_And_Deletes_Cookie(string purpose)
+    public void GetState_When_Cookie_Protected_With_Different_Purpose_Returns_Empty_And_Deletes_Cookie(string purpose)
     {
         string wrongPurposeCookie = _provider
             .CreateProtector(purpose)
             .Protect(JsonSerializer.Serialize(new
             {
                 ExpiresAtUtc = _time.GetUtcNow().AddMinutes(10),
-                Values = new Dictionary<string, string> { ["Salary"] = "£32,768 a year" }
+                State = new { SalaryAmount = 32768m, SalaryPeriod = "Year" }
             }));
 
         (CookieService service, DefaultHttpContext context) = CreateService(requestCookieValue: wrongPurposeCookie);
 
-        Assert.Null(service.Get(JourneyStage.Salary));
+        Assert.Equal(JourneyState.Empty, service.GetState());
         AssertCookieDeleted(context.Response);
     }
 
     [Theory]
     [InlineData("not-json")]
     [InlineData("null")]
-    [InlineData("{\"ExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"Values\":null}")]
-    public void Get_When_Decrypted_Payload_Is_Malformed_Returns_Null_And_Deletes_Cookie(string rawJson)
+    [InlineData("{\"ExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"State\":null}")]
+    [InlineData("{\"ExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"State\":{\"SalaryPeriod\":\"Unknown\"}}")]
+    [InlineData("{\"ExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"State\":{\"SalaryPeriod\":999}}")]
+    public void GetState_When_Decrypted_Payload_Is_Malformed_Returns_Empty_And_Deletes_Cookie(string rawJson)
     {
         string protectedMalformed = _provider.CreateProtector(ProtectorPurpose).Protect(rawJson);
         (CookieService service, DefaultHttpContext context) = CreateService(requestCookieValue: protectedMalformed);
 
-        Assert.Null(service.Get(JourneyStage.Salary));
+        Assert.Equal(JourneyState.Empty, service.GetState());
         AssertCookieDeleted(context.Response);
+    }
+
+    [Fact]
+    public void UpdateState_When_Update_Is_Null_Throws_ArgumentNullException()
+    {
+        (CookieService service, _) = CreateService();
+
+        Assert.Throws<ArgumentNullException>(() => service.UpdateState(null!));
+    }
+
+    [Fact]
+    public void UpdateState_Loads_Existing_State_And_Writes_Cookie_Once()
+    {
+        (CookieService seedRequest, DefaultHttpContext seedContext) = CreateService();
+        seedRequest.SaveState(new JourneyState(SalaryAmount: 450m, SalaryPeriod: SalaryPeriod.Day));
+        string initialCookie = ExtractCookieValue(seedContext.Response);
+
+        (CookieService updateRequest, DefaultHttpContext updateContext) = CreateService(requestCookieValue: initialCookie);
+        updateRequest.UpdateState(state => state with { DaysWorked = 3.5m });
+
+        Assert.Single(updateContext.Response.Headers.SetCookie);
+        (CookieService verifyRequest, _) = CreateService(requestCookieValue: ExtractCookieValue(updateContext.Response));
+        Assert.Equal(
+            new JourneyState(SalaryAmount: 450m, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 3.5m),
+            verifyRequest.GetState());
+    }
+
+    [Fact]
+    public void SaveState_Omits_Null_Properties_And_IsEmpty_From_Serialised_Json()
+    {
+        (CookieService service, DefaultHttpContext context) = CreateService();
+        service.SaveState(new JourneyState(SalaryAmount: 32768.64m, SalaryPeriod: SalaryPeriod.Year));
+
+        string decryptedJson = _provider.CreateProtector(ProtectorPurpose).Unprotect(ExtractCookieValue(context.Response));
+
+        Assert.DoesNotContain("IsEmpty", decryptedJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("DaysWorked", decryptedJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("HoursWorked", decryptedJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("OverStatePensionAge", decryptedJson, StringComparison.Ordinal);
     }
 }

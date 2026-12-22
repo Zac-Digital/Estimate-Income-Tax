@@ -1,7 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using IncomeTax.Application.Cookies;
-using IncomeTax.Domain.Journey;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -20,9 +18,7 @@ public sealed class HowManyHoursWorked(CookieService cookieService) : PageModel
 
     public void OnGet()
     {
-        string? hoursWorked = cookieService.Get(JourneyStage.HowManyHoursWorked);
-        if (decimal.TryParse(hoursWorked, CultureInfo.InvariantCulture, out decimal parsedHoursWorked))
-            HoursWorked = parsedHoursWorked;
+        HoursWorked = cookieService.GetState().HoursWorked;
     }
 
     public IActionResult OnPost()
@@ -32,8 +28,7 @@ public sealed class HowManyHoursWorked(CookieService cookieService) : PageModel
             return Page();
         }
 
-        cookieService.Update(JourneyStage.HowManyHoursWorked,
-            HoursWorked!.Value.ToString("0.##", CultureInfo.InvariantCulture));
+        cookieService.UpdateState(state => state with { HoursWorked = HoursWorked!.Value });
 
         return RedirectToPage(nameof(StatePension));
     }
