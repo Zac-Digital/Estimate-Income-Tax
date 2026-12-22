@@ -3,7 +3,6 @@ using IncomeTax.Application.Cookies;
 using IncomeTax.Application.Journey;
 using IncomeTax.Domain.Cookies;
 using IncomeTax.Presentation.Web.Filters;
-using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 
 namespace IncomeTax.Presentation.Web;
@@ -81,30 +80,6 @@ public static class Program
         }
 
         app.UseStatusCodePagesWithReExecute("/error/{0}");
-        // ASP.NET Core keeps the original HTTP verb during error re-execution; switch non-HEAD requests to GET so Error.OnGet renders without disabling antiforgery.
-        app.Use(async (context, next) =>
-        {
-            bool isErrorReExecute =
-                context.Features.Get<IStatusCodeReExecuteFeature>() is not null ||
-                context.Features.Get<IExceptionHandlerPathFeature>() is not null;
-
-            if (!isErrorReExecute || HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method))
-            {
-                await next();
-                return;
-            }
-
-            string originalMethod = context.Request.Method;
-            context.Request.Method = HttpMethods.Get;
-            try
-            {
-                await next();
-            }
-            finally
-            {
-                context.Request.Method = originalMethod;
-            }
-        });
 
         RequestLocalizationOptions localisationOptions = new RequestLocalizationOptions()
             .SetDefaultCulture("en-GB")
