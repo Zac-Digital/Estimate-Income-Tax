@@ -33,9 +33,9 @@ refine = true
 id = 2
 type = "story"
 title = "Clean journey boundaries, session reset, Check Answers cleanup, and error pages"
-description = "The Application Layer owns typed journey state, stage-typed validators, eviction rules, and fail-closed cookie edge cases while Start now resets prior sessions, Check your answers removes its broken form and dead links, and branded GOV.UK error pages bypass journey redirection. Automated unit, Stryker mutation (>=80%), and Playwright journey and error-page Axe suites verify every route guard and transition."
-verify = "Run dotnet test, dotnet-stryker (>=80% on IncomeTax.Application), and the 8-project Playwright suite covering Change fast-forward, period switching, Start now reset, all route guards, 405 method rejection, and 400/404/405/500 GOV.UK error pages with zero Axe violations."
-covers = ["REQ-13", "REQ-14", "REQ-15", "REQ-16", "REQ-17", "REQ-18", "REQ-19", "REQ-20", "REQ-21", "REQ-22", "REQ-23", "REQ-24", "REQ-25", "REQ-26", "REQ-37", "REQ-38", "REQ-39"]
+description = "The Application Layer owns typed journey state, stage-typed validators, eviction rules, and fail-closed cookie edge cases while Start now uses a GOV.UK anchor link, Check your answers removes its broken form and dead links, and branded GOV.UK error pages bypass journey redirection. Automated unit, Stryker mutation (>=80%), and Playwright journey and error-page Axe suites verify every route guard and transition."
+verify = "Run dotnet test, dotnet-stryker (>=80% on IncomeTax.Application), and the 8-project Playwright suite covering Change fast-forward, period switching, Start now navigation, all route guards, and 400/404/500 GOV.UK error pages with zero Axe violations."
+covers = ["REQ-13", "REQ-14", "REQ-15", "REQ-17", "REQ-18", "REQ-20", "REQ-21", "REQ-22", "REQ-23", "REQ-24", "REQ-25", "REQ-26", "REQ-37", "REQ-38", "REQ-39"]
 okrs = ["OKR-1", "OKR-2"]
 invariants = ["INV-1", "INV-2", "INV-3", "INV-5"]
 context = [
@@ -61,8 +61,8 @@ refine = true
 id = 3
 type = "story"
 title = "HTTP, cookie, Data Protection, and container security hardening"
-description = "The Web Service and Container Stack enforce nonce-based CSP, security headers, no-store dynamic caching, 16 KB payload caps, scoped ingress proxy trust, __Host- cookies, HTTPS redirection with 365-day HSTS, a 60-minute absolute cookie lifetime, and hardened non-root container defaults. Automated unit and 8-project Playwright functional tests verify every security header, cookie attribute, payload limit, and 405 response."
-verify = "Start the hardened Docker Compose stack and run dotnet test plus the 8-project Playwright functional suite verifying nonce CSP, security headers, Cache-Control: no-store, 16 KB and 256-byte rejections, __Host- cookies, 365-day HSTS, and 405 responses."
+description = "The Web Service and Container Stack enforce nonce-based CSP, security headers, no-store dynamic caching, 16 KB payload caps, scoped ingress proxy trust, __Host- cookies, HTTPS redirection with 365-day HSTS, a 60-minute absolute cookie lifetime, and hardened non-root container defaults. Automated unit and 8-project Playwright functional tests verify every security header, cookie attribute, and payload limit."
+verify = "Start the hardened Docker Compose stack and run dotnet test plus the 8-project Playwright functional suite verifying nonce CSP, security headers, Cache-Control: no-store, 16 KB and 256-byte rejections, __Host- cookies, and 365-day HSTS."
 covers = ["REQ-31", "REQ-32", "REQ-33", "REQ-34", "REQ-35", "REQ-36", "REQ-40"]
 okrs = ["OKR-3"]
 invariants = ["INV-2", "INV-3", "INV-4", "INV-5"]

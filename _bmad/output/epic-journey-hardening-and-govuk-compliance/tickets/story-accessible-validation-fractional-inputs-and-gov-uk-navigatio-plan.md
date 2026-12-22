@@ -3,7 +3,7 @@ title: 'Accessible validation, fractional inputs, and GOV.UK navigation shell'
 type: feature
 ticket: 1
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: 'dcca4a6ba7a90d2547abb290fadfaa54160c9bf8'
 route: full
 route_source: auto

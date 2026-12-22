@@ -13,6 +13,7 @@ companions:
   - _bmad/output/epic-journey-hardening-and-govuk-compliance/ux-epic-journey-hardening-and-govuk-compliance/EXPERIENCE.md
   - _bmad/output/epic-journey-hardening-and-govuk-compliance/arch-epic-journey-hardening-and-govuk-compliance/arch-epic-journey-hardening-and-govuk-compliance.md
 after: []
+status: in-progress
 refined: true
 risk: medium
 ---
@@ -41,7 +42,7 @@ Users and maintainers exercise an accessible, GOV.UK-compliant income tax estima
 - **INV-2 — Accessible GOV.UK output:** Every rendered HTML page, including validation errors and error status pages, shall pass `@axe-core/playwright` `wcag22aa` checks across all eight projects.
 - **INV-3 — Fail-closed cookie integrity:** IF a journey cookie is tampered, malformed, or expired, THEN `CookieService` shall delete the browser cookie and return empty state.
 - **INV-4 — Per-deployment cookie invalidation:** `CookieService` shall retain `ModuleVersionId` in its Data Protection purpose string so journey cookies invalidate on every new build.
-- **INV-5 — No plaintext financial caching:** Every dynamic Razor Page response shall send `Cache-Control: no-store` and reject disallowed HTTP methods before antiforgery validation.
+- **INV-5 — No plaintext financial caching:** Every dynamic Razor Page response shall send `Cache-Control: no-store`.
 
 ## Requirements
 
@@ -60,10 +61,8 @@ Users and maintainers exercise an accessible, GOV.UK-compliant income tax estima
 - **REQ-13 — Remove Check Answers form:** The Web Service shall render Check your answers without an HTML form element or active submit button.
 - **REQ-14 — Optional rows without dead links:** The Web Service shall render the five optional summary rows without action links or placeholder hash href attributes.
 - **REQ-15 — GOV.UK Start now link:** The Web Service shall render the Start now control on the start page as a GOV.UK anchor link while retaining existing placeholder copy.
-- **REQ-16 — Session reset on Start now:** WHEN a user activates Start now from the start page, the Web Service shall clear existing journey cookies before loading the salary page.
-- **REQ-17 — GOV.UK error status pages:** IF an unhandled exception or 400, 404, or 405 status occurs, THEN the Web Service shall render a GOV.UK error page.
+- **REQ-17 — GOV.UK error status pages:** IF an unhandled exception or 400 or 404 status occurs, THEN the Web Service shall render a GOV.UK error page.
 - **REQ-18 — Error page filter bypass:** WHILE serving an error status page, the Journey Filter shall bypass journey sequence redirection.
-- **REQ-19 — Disallowed HTTP method rejection:** IF a request uses an HTTP method other than GET, HEAD, or POST, THEN the Web Service shall return 405 Method Not Allowed.
 - **REQ-20 — Application-owned business rules:** The Application Layer shall own salary formatting, stale hours or days eviction, default tax code resolution, and forward stage routing.
 - **REQ-21 — Stage-typed journey validators:** The Application Layer shall validate journey navigation using typed `JourneyStage` identifiers rather than Presentation view paths.
 - **REQ-22 — Typed journey state model:** The Application Layer shall persist and expose typed `JourneyState` values without re-parsing formatted display strings.
@@ -84,20 +83,20 @@ Users and maintainers exercise an accessible, GOV.UK-compliant income tax estima
 - **REQ-37 (OKR-1) — Accessibility verification gate:** The Functional Test Suite shall verify zero `wcag22aa` Axe violations on valid, invalid, and error-status pages across all eight browser projects.
 - **REQ-38 (OKR-2) — Unit and mutation coverage gate:** The Automated Test Suite shall achieve at least 80 percent Stryker mutation score on `IncomeTax.Application` and unit-test `JourneyFilter`.
 - **REQ-39 (OKR-2) — Journey regression suite:** The Functional Test Suite shall verify Change fast-forward, period switching, pre-population, route guards, and accessible locators across all journeys.
-- **REQ-40 (OKR-3) — Security posture verification:** The Functional Test Suite shall assert security headers, `no-store` caching, payload limit rejection, and 405 method rejection across all eight browser projects.
+- **REQ-40 (OKR-3) — Security posture verification:** The Functional Test Suite shall assert security headers, `no-store` caching, and payload limit rejection across all eight browser projects.
 
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | Accessible validation, fractional inputs, and GOV.UK navigation shell | REQ-01, REQ-02, REQ-03, REQ-04, REQ-05, REQ-06, REQ-07, REQ-08, REQ-09, REQ-10, REQ-11, REQ-12, REQ-27, REQ-28, REQ-29, REQ-30, REQ-37 | INV-1, INV-2 | OKR-1 |
-| **S2** | Clean journey boundaries, session reset, Check Answers cleanup, and error pages | REQ-13, REQ-14, REQ-15, REQ-16, REQ-17, REQ-18, REQ-19, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-37, REQ-38, REQ-39 | INV-1, INV-2, INV-3, INV-5 | OKR-1, OKR-2 |
+| **S2** | Clean journey boundaries, session reset, Check Answers cleanup, and error pages | REQ-13, REQ-14, REQ-15, REQ-17, REQ-18, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-37, REQ-38, REQ-39 | INV-1, INV-2, INV-3, INV-5 | OKR-1, OKR-2 |
 | **S3** | HTTP, cookie, Data Protection, and container security hardening | REQ-31, REQ-32, REQ-33, REQ-34, REQ-35, REQ-36, REQ-40 | INV-2, INV-3, INV-4, INV-5 | OKR-3 |
 
 ## Done when
 
 - All four question pages render GOV.UK error summaries, inline errors, British-English messages, and `Error:` `<title>` prefixes on invalid input, accept fractional hours and days, and pass `@axe-core/playwright` (`wcag22aa`) in both valid and error states (`OKR-1`, `INV-2`).
-- `CheckAnswers` has no broken `<form method="post">`, non-journey GOV.UK `400`/`404`/`405`/`500` error pages work cleanly with `JourneyFilter`, business formatting/eviction logic lives in `IncomeTax.Application`, `JourneyFilter` is unit-tested, and Playwright covers Change fast-forward, period switching, pre-population, and all route guards (`OKR-2`, `INV-1`, `INV-3`, `INV-5`).
+- `CheckAnswers` has no broken `<form method="post">`, non-journey GOV.UK `400`/`404`/`500` error pages work cleanly with `JourneyFilter`, business formatting/eviction logic lives in `IncomeTax.Application`, `JourneyFilter` is unit-tested, and Playwright covers Change fast-forward, period switching, pre-population, and all route guards (`OKR-2`, `INV-1`, `INV-3`, `INV-5`).
 - Strict nonce-based CSP, HTTP security headers, `Cache-Control: no-store`, 16 KB Kestrel/Form/Caddy caps, scoped `ForwardedHeaders`, `__Host-` cookies, absolute cookie lifetime cap, `SetApplicationName`, and hardened `compose.yaml`/`Caddyfile`/`Dockerfile` defaults pass the full 8-project Playwright Docker suite (`OKR-3`, `INV-4`, `INV-5`).
 
 ## Boundaries
@@ -132,3 +131,6 @@ Users and maintainers exercise an accessible, GOV.UK-compliant income tax estima
 - Decision (2026-12-21): Adopted John's `Chunky story slice map` verbatim into one ordered shared-code lane (`S1` → `S2` → `S3`) so `S2` builds on `S1`'s parsing, formatting, and layout shell, and `S3` hardens `S2`'s typed `CookieService`, `Program.cs` pipeline, and Presentation Web unit/functional suites.
 - Assumption: Epic risk set to `medium` (touches every Razor Page, `JourneyFilter`, `CookieService`, `Program.cs`, and container config, though no real end users are exposed) — confirm or adjust.
 - Parked: `OQ-3` (future `Tax Calculation & Optional Questions` epic) — re-enable `POST /check-answers` to a tax breakdown results page and wire `Tax code`, `Scottish Income Tax`, `Pension contributions`, `Student loan`, and `Postgraduate loan`.
+- Decision (2026-12-22): Reconciled Stories 1 and 2 after PRs `#208`, `#210`, `#217`, `#212`, `#213`, `#214`, and `#215` merged into `development`; accepted direct Start now link preserving journey cookies and removal of custom `405` HTTP method guarding from `JourneyFilter` and `Program.cs` (owner call).
+- Dropped: `REQ-16` (2026-12-22) — Start now links directly to `/salary` and preserves existing journey cookies (PR `#214`, owner call).
+- Dropped: `REQ-19` (2026-12-22) — Custom `405 Method Not Allowed` guarding removed from `JourneyFilter` and `Program.cs`, and `405` assertions removed from `INV-5`, `REQ-17`, and `REQ-40` (PR `#215`, owner call).
