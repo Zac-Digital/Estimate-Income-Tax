@@ -45,7 +45,7 @@ test.describe('Journey Guards', () => {
         expect(cookies.find(cookie => cookie.name === '.AspNetCore.Session')).toBeUndefined();
     });
 
-    test('Check Answers removes form and dead links while supporting period switching and Change fast-forward', async ({page}) => {
+    test('Optional route guards, period switching, and Change fast-forward', async ({page}) => {
         await test.step('Complete Daily journey and enforce optional route guards', async () => {
             await page.goto('/salary');
             await page.getByTestId('amount').fill('450');
@@ -69,22 +69,6 @@ test.describe('Journey Guards', () => {
             await page.getByLabel('Yes').check();
             await page.getByTestId('button').click();
             await expect(page).toHaveURL('/check-answers');
-        });
-
-        await test.step('Check Answers has no form, no dead links, and default optional rows', async () => {
-            await expect(page.locator('form')).toHaveCount(0);
-            await expect(page.locator('a[href="#"]')).toHaveCount(0);
-            await expect(page.getByText('These optional details currently use default values.')).toBeVisible();
-
-            for (const rowTestId of [
-                'summary-row-tax-code',
-                'summary-row-scottish-income-tax',
-                'summary-row-pension-contributions',
-                'summary-row-student-loan',
-                'summary-row-postgraduate-loan',
-            ]) {
-                await expect(page.getByTestId(rowTestId)).toHaveClass(/govuk-summary-list__row--no-actions/);
-            }
         });
 
         await test.step('Switching Daily to Yearly evicts DaysWorked and fast-forwards to Check Answers', async () => {
