@@ -22,8 +22,8 @@ test.describe('Journey Guards and Error Pages', () => {
                 expect(response.status()).toBe(405);
                 expect(response.headers()['allow']).toBe('GET, HEAD, POST');
                 const body = await response.text();
-                expect(body).toContain('There is a problem');
-                expect(body).toContain('This page does not support the request method that was used.');
+                expect(body).toContain('Sorry, there is a problem with the service');
+                expect(body).toContain('Try again later.');
             });
         }
     }
@@ -35,8 +35,8 @@ test.describe('Journey Guards and Error Pages', () => {
                 expect(response.status()).toBe(405);
                 expect(response.headers()['allow']).toBe('GET, HEAD');
                 const body = await response.text();
-                expect(body).toContain('There is a problem');
-                expect(body).toContain('This page does not support the request method that was used.');
+                expect(body).toContain('Sorry, there is a problem with the service');
+                expect(body).toContain('Try again later.');
             });
         }
     }
@@ -58,9 +58,9 @@ test.describe('Journey Guards and Error Pages', () => {
         });
         expect(response.status()).toBe(400);
         const body = await response.text();
-        expect(body).toContain(`<title>There is a problem - ${SERVICE_NAME} - GOV.UK</title>`);
-        expect(body).toContain('We could not process your request.');
-        expect(body).toContain('start again to estimate your Income Tax');
+        expect(body).toContain(`<title>Sorry, there is a problem with the service - ${SERVICE_NAME} - GOV.UK</title>`);
+        expect(body).toContain('We have not saved your answers.');
+        expect(body).toContain('return to the start page');
     });
 
     test('500 error page renders branded GOV.UK problem copy without back link', async ({page}) => {

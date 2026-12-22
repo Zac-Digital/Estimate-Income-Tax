@@ -17,32 +17,32 @@ public sealed class ErrorTests
     }
 
     [Fact]
-    public void Defaults_To_500_Service_Problem_Before_Handler_Execution()
+    public void IsNotFound_Defaults_To_False_Before_Handler_Execution()
     {
         Error page = new();
 
-        Assert.Equal(500, page.ErrorStatusCode);
-        Assert.Equal("Sorry, there is a problem with the service", page.Heading);
+        Assert.False(page.IsNotFound);
     }
 
     [Theory]
-    [InlineData(400, 400, "There is a problem")]
-    [InlineData(404, 404, "Page not found")]
-    [InlineData(405, 405, "There is a problem")]
-    [InlineData(500, 500, "Sorry, there is a problem with the service")]
-    [InlineData(418, 500, "Sorry, there is a problem with the service")]
-    [InlineData(null, 500, "Sorry, there is a problem with the service")]
-    public void OnGet_Sets_Expected_StatusCode_ResponseStatus_And_Heading(
+    [InlineData(399, 500, false)]
+    [InlineData(400, 400, false)]
+    [InlineData(404, 404, true)]
+    [InlineData(405, 405, false)]
+    [InlineData(500, 500, false)]
+    [InlineData(599, 599, false)]
+    [InlineData(600, 500, false)]
+    [InlineData(null, 500, false)]
+    public void OnGet_Sets_Expected_ResponseStatus_And_IsNotFound(
         int? routeStatusCode,
         int expectedStatusCode,
-        string expectedHeading)
+        bool expectedIsNotFound)
     {
         (Error page, DefaultHttpContext context) = CreatePage();
 
         page.OnGet(routeStatusCode);
 
-        Assert.Equal(expectedStatusCode, page.ErrorStatusCode);
         Assert.Equal(expectedStatusCode, context.Response.StatusCode);
-        Assert.Equal(expectedHeading, page.Heading);
+        Assert.Equal(expectedIsNotFound, page.IsNotFound);
     }
 }

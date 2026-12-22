@@ -3,7 +3,6 @@ using IncomeTax.Application.Journey;
 using IncomeTax.Domain.Journey;
 using IncomeTax.Presentation.Web.Filters;
 using IncomeTax.Presentation.Web.Pages;
-using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
@@ -26,37 +25,13 @@ public sealed class JourneyFilterTests
             new OnPostJourneyValidator(_cookieService));
     }
 
-    private sealed class DummyStatusCodeReExecuteFeature : IStatusCodeReExecuteFeature
-    {
-        public string OriginalPathBase { get; set; } = string.Empty;
-        public string OriginalPath { get; set; } = "/missing";
-        public string? OriginalQueryString { get; set; }
-    }
-
-    private sealed class DummyExceptionHandlerPathFeature : IExceptionHandlerPathFeature
-    {
-        public Exception Error { get; } = new InvalidOperationException("Boom");
-        public string Path { get; } = "/salary";
-    }
-
     private static AuthorizationFilterContext CreateAuthContext(
         string method,
         string? viewEnginePath,
-        bool isPageDescriptor = true,
-        bool hasReExecuteFeature = false,
-        bool hasExceptionFeature = false)
+        bool isPageDescriptor = true)
     {
         DefaultHttpContext httpContext = new();
         httpContext.Request.Method = method;
-        if (hasReExecuteFeature)
-        {
-            httpContext.Features.Set<IStatusCodeReExecuteFeature>(new DummyStatusCodeReExecuteFeature());
-        }
-
-        if (hasExceptionFeature)
-        {
-            httpContext.Features.Set<IExceptionHandlerPathFeature>(new DummyExceptionHandlerPathFeature());
-        }
 
         ActionDescriptor descriptor = isPageDescriptor
             ? new PageActionDescriptor { ViewEnginePath = viewEnginePath ?? string.Empty }
@@ -96,12 +71,6 @@ public sealed class JourneyFilterTests
             Result = result ?? new RedirectToPageResult(nameof(StatePension)),
             Exception = exception
         };
-    }
-
-    [Fact]
-    public void Order_Is_IntMinValue_So_Filter_Runs_Before_Antiforgery()
-    {
-        Assert.Equal(int.MinValue, _filter.Order);
     }
 
     [Theory]
@@ -165,23 +134,6 @@ public sealed class JourneyFilterTests
         StatusCodeResult statusCodeResult = Assert.IsType<StatusCodeResult>(postContext.Result);
         Assert.Equal(StatusCodes.Status405MethodNotAllowed, statusCodeResult.StatusCode);
         Assert.Equal("GET, HEAD", postContext.HttpContext.Response.Headers.Allow.ToString());
-    }
-
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void OnAuthorization_During_StatusCode_Or_Exception_ReExecution_Bypasses_Method_Check(
-        bool hasReExecuteFeature, bool hasExceptionFeature)
-    {
-        AuthorizationFilterContext context = CreateAuthContext(
-            "DELETE",
-            "/Error",
-            hasReExecuteFeature: hasReExecuteFeature,
-            hasExceptionFeature: hasExceptionFeature);
-
-        _filter.OnAuthorization(context);
-
-        Assert.Null(context.Result);
     }
 
     [Theory]

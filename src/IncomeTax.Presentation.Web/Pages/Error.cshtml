@@ -2,30 +2,27 @@
 @model IncomeTax.Presentation.Web.Pages.Error
 
 @{
-    ViewData["Title"] = Model.Heading;
+    string heading = Model.IsNotFound
+        ? "Page not found"
+        : "Sorry, there is a problem with the service";
+
+    string firstParagraph = Model.IsNotFound
+        ? "If you typed the web address, check it is correct."
+        : "Try again later.";
+
+    string secondParagraph = Model.IsNotFound
+        ? "If you pasted the web address, check you copied the entire address."
+        : "We have not saved your answers. When the service is available, you will have to start again.";
+
+    string linkText = Model.IsNotFound
+        ? "start again to estimate your Income Tax"
+        : "return to the start page";
+
+    ViewData["Title"] = heading;
 }
 
-<h1 class="govuk-heading-xl">@Model.Heading</h1>
+<h1 class="govuk-heading-xl">@heading</h1>
 
-@if (Model.ErrorStatusCode == StatusCodes.Status404NotFound)
-{
-    <p class="govuk-body">If you typed the web address, check it is correct.</p>
-    <p class="govuk-body">If you pasted the web address, check you copied the entire address.</p>
-    <p class="govuk-body">You can <a asp-page="/Index" class="govuk-link">start again to estimate your Income Tax</a>.</p>
-}
-else if (Model.ErrorStatusCode == StatusCodes.Status400BadRequest)
-{
-    <p class="govuk-body">We could not process your request. This can happen if your page timed out, cookies are turned off, or a form was submitted incorrectly.</p>
-    <p class="govuk-body">You can <a asp-page="/Index" class="govuk-link">start again to estimate your Income Tax</a>.</p>
-}
-else if (Model.ErrorStatusCode == StatusCodes.Status405MethodNotAllowed)
-{
-    <p class="govuk-body">This page does not support the request method that was used.</p>
-    <p class="govuk-body">You can <a asp-page="/Index" class="govuk-link">return to the start page</a>.</p>
-}
-else
-{
-    <p class="govuk-body">Try again later.</p>
-    <p class="govuk-body">We have not saved your answers. When the service is available, you will have to start again.</p>
-    <p class="govuk-body">You can <a asp-page="/Index" class="govuk-link">return to the start page</a>.</p>
-}
+<p class="govuk-body">@firstParagraph</p>
+<p class="govuk-body">@secondParagraph</p>
+<p class="govuk-body">You can <a asp-page="/Index" class="govuk-link">@linkText</a>.</p>
