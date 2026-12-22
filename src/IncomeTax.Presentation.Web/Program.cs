@@ -72,11 +72,14 @@ public static class Program
         }
 
         app.UseForwardedHeaders(forwardedHeadersOptions);
+        app.UseExceptionHandler("/error/500");
 
         if (!app.Environment.IsDevelopment())
         {
             app.UseHsts();
         }
+
+        app.UseStatusCodePagesWithReExecute("/error/{0}");
 
         RequestLocalizationOptions localisationOptions = new RequestLocalizationOptions()
             .SetDefaultCulture("en-GB")

@@ -1,0 +1,28 @@
+@page "/error/{statusCode:int?}"
+@model IncomeTax.Presentation.Web.Pages.Error
+
+@{
+    string heading = Model.IsNotFound
+        ? "Page not found"
+        : "Sorry, there is a problem with the service";
+
+    string firstParagraph = Model.IsNotFound
+        ? "If you typed the web address, check it is correct."
+        : "Try again later.";
+
+    string secondParagraph = Model.IsNotFound
+        ? "If you pasted the web address, check you copied the entire address."
+        : "We have not saved your answers. When the service is available, you will have to start again.";
+
+    string linkText = Model.IsNotFound
+        ? "start again to estimate your Income Tax"
+        : "return to the start page";
+
+    ViewData["Title"] = heading;
+}
+
+<h1 class="govuk-heading-xl">@heading</h1>
+
+<p class="govuk-body">@firstParagraph</p>
+<p class="govuk-body">@secondParagraph</p>
+<p class="govuk-body">You can <a asp-page="/Index" class="govuk-link">@linkText</a>.</p>

@@ -173,6 +173,16 @@ test.describe('Accessibility', () => {
         await expect(page).toHaveURL('/check-answers');
         await performAccessibilityChecks(page, testInfo);
     });
+
+    test('Error 404 Page', async ({page}, testInfo) => {
+        await page.goto('/does-not-exist');
+        await performAccessibilityChecks(page, testInfo);
+    });
+
+    test('Error 500 Page', async ({page}, testInfo) => {
+        await page.goto('/error/500');
+        await performAccessibilityChecks(page, testInfo);
+    });
 });
 
 test.describe('Accessibility (JavaScript disabled)', () => {
@@ -279,6 +289,16 @@ test.describe('Accessibility (JavaScript disabled)', () => {
         await page.getByLabel('No').click();
         await page.getByTestId('button').click();
         await expect(page).toHaveURL('/check-answers');
+        await performNoJsAccessibilityChecks(page, browser, testInfo);
+    });
+
+    test('Error 404 Page', async ({page, browser}, testInfo) => {
+        await page.goto('/does-not-exist');
+        await performNoJsAccessibilityChecks(page, browser, testInfo);
+    });
+
+    test('Error 500 Page', async ({page, browser}, testInfo) => {
+        await page.goto('/error/500');
         await performNoJsAccessibilityChecks(page, browser, testInfo);
     });
 });

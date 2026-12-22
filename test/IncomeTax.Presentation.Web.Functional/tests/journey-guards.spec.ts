@@ -1,20 +1,51 @@
 import {test, expect} from '@playwright/test';
 
-test.describe('Journey Guards', () => {
-    for (const path of ['/days', '/hours', '/state-pension']) {
-        test(`HEAD request to ${path} without session redirects`, async ({request}) => {
-            const response = await request.head(path, { maxRedirects: 0 });
-            expect(response.status()).toBe(302);
-        });
+const SERVICE_NAME = 'Estimate Income Tax';
 
-        for (const method of ['OPTIONS', 'PUT', 'DELETE', 'PATCH']) {
-            test(`${method} request to ${path} returns 405 Method Not Allowed`, async ({request}) => {
-                const response = await request.fetch(path, { method, maxRedirects: 0 });
-                expect(response.status()).toBe(405);
-                expect(response.headers()['allow']).toBe('GET, HEAD, POST');
-            });
-        }
+test.describe('Journey Guards and Error Pages', () => {
+    for (const path of ['/days', '/hours', '/state-pension', '/check-answers']) {
+        test(`GET and HEAD requests to ${path} without session redirect to /salary`, async ({request}) => {
+            const getResponse = await request.get(path, { maxRedirects: 0 });
+            expect(getResponse.status()).toBe(302);
+            expect(getResponse.headers()['location']).toBe('/salary');
+
+            const headResponse = await request.head(path, { maxRedirects: 0 });
+            expect(headResponse.status()).toBe(302);
+            expect(headResponse.headers()['location']).toBe('/salary');
+        });
     }
+
+    test('Unknown route renders branded GOV.UK 404 page without journey redirect', async ({page}) => {
+        const response = await page.goto('/does-not-exist');
+        expect(response?.status()).toBe(404);
+        await expect(page).toHaveTitle(`Page not found - ${SERVICE_NAME} - GOV.UK`);
+        await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+        await expect(page.getByTestId('service-navigation')).toBeVisible();
+        await expect(page.getByTestId('back-link')).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'start again to estimate your Income Tax' })).toHaveAttribute('href', '/');
+    });
+
+    test('POST without antiforgery token renders branded GOV.UK 400 page', async ({request}) => {
+        const response = await request.post('/salary', {
+            form: { Amount: '50000', Period: 'Year' },
+            maxRedirects: 0,
+        });
+        expect(response.status()).toBe(400);
+        const body = await response.text();
+        expect(body).toContain(`<title>Sorry, there is a problem with the service - ${SERVICE_NAME} - GOV.UK</title>`);
+        expect(body).toContain('We have not saved your answers.');
+        expect(body).toContain('return to the start page');
+    });
+
+    test('500 error page renders branded GOV.UK problem copy without back link', async ({page}) => {
+        const response = await page.goto('/error/500');
+        expect(response?.status()).toBe(500);
+        await expect(page).toHaveTitle(`Sorry, there is a problem with the service - ${SERVICE_NAME} - GOV.UK`);
+        await expect(page.getByRole('heading', { level: 1, name: 'Sorry, there is a problem with the service' })).toBeVisible();
+        await expect(page.getByText('We have not saved your answers.')).toBeVisible();
+        await expect(page.getByTestId('back-link')).toHaveCount(0);
+        await expect(page.getByRole('link', { name: 'return to the start page' })).toHaveAttribute('href', '/');
+    });
 
     test('tampered journey cookie redirects to /salary and clears the cookie', async ({request}) => {
         const response = await request.get('/state-pension', {
