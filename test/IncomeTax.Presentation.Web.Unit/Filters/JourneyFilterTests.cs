@@ -5,7 +5,6 @@ using IncomeTax.Presentation.Web.Filters;
 using IncomeTax.Presentation.Web.Pages;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -23,22 +22,6 @@ public sealed class JourneyFilterTests
         _filter = new JourneyFilter(
             new OnGetJourneyValidator(_cookieService),
             new OnPostJourneyValidator(_cookieService));
-    }
-
-    private static AuthorizationFilterContext CreateAuthContext(
-        string method,
-        string? viewEnginePath,
-        bool isPageDescriptor = true)
-    {
-        DefaultHttpContext httpContext = new();
-        httpContext.Request.Method = method;
-
-        ActionDescriptor descriptor = isPageDescriptor
-            ? new PageActionDescriptor { ViewEnginePath = viewEnginePath ?? string.Empty }
-            : new ActionDescriptor();
-
-        ActionContext actionContext = new(httpContext, new RouteData(), descriptor);
-        return new AuthorizationFilterContext(actionContext, []);
     }
 
     private static PageHandlerExecutingContext CreateExecutingContext(string viewEnginePath)
@@ -71,69 +54,6 @@ public sealed class JourneyFilterTests
             Result = result ?? new RedirectToPageResult(nameof(StatePension)),
             Exception = exception
         };
-    }
-
-    [Theory]
-    [InlineData("GET", "/Index")]
-    [InlineData("HEAD", "/Index")]
-    [InlineData("GET", "/CheckAnswers")]
-    [InlineData("HEAD", "/CheckAnswers")]
-    [InlineData("GET", "/Error")]
-    [InlineData("HEAD", "/Error")]
-    [InlineData("GET", "/Salary")]
-    [InlineData("HEAD", "/Salary")]
-    [InlineData("POST", "/Salary")]
-    [InlineData("POST", "/HowManyDaysWorked")]
-    [InlineData("POST", "/HowManyHoursWorked")]
-    [InlineData("POST", "/StatePension")]
-    public void OnAuthorization_When_Method_Is_Allowed_Does_Not_Set_Result(string method, string viewEnginePath)
-    {
-        AuthorizationFilterContext context = CreateAuthContext(method, viewEnginePath);
-
-        _filter.OnAuthorization(context);
-
-        Assert.Null(context.Result);
-        Assert.Empty(context.HttpContext.Response.Headers.Allow.ToArray());
-    }
-
-    [Theory]
-    [InlineData("POST", "/Index", "GET, HEAD")]
-    [InlineData("POST", "/CheckAnswers", "GET, HEAD")]
-    [InlineData("DELETE", "/CheckAnswers", "GET, HEAD")]
-    [InlineData("POST", "/Error", "GET, HEAD")]
-    [InlineData("POST", "/salary", "GET, HEAD")]
-    [InlineData("POST", "/999", "GET, HEAD")]
-    [InlineData("POST", "", "GET, HEAD")]
-    [InlineData("DELETE", "/Salary", "GET, HEAD, POST")]
-    [InlineData("PUT", "/HowManyDaysWorked", "GET, HEAD, POST")]
-    [InlineData("PATCH", "/HowManyHoursWorked", "GET, HEAD, POST")]
-    [InlineData("OPTIONS", "/StatePension", "GET, HEAD, POST")]
-    public void OnAuthorization_When_Method_Is_Disallowed_Returns_405_With_Allow_Header(
-        string method, string viewEnginePath, string expectedAllow)
-    {
-        AuthorizationFilterContext context = CreateAuthContext(method, viewEnginePath);
-
-        _filter.OnAuthorization(context);
-
-        StatusCodeResult statusCodeResult = Assert.IsType<StatusCodeResult>(context.Result);
-        Assert.Equal(StatusCodes.Status405MethodNotAllowed, statusCodeResult.StatusCode);
-        Assert.Equal(expectedAllow, context.HttpContext.Response.Headers.Allow.ToString());
-    }
-
-    [Fact]
-    public void OnAuthorization_When_ActionDescriptor_Is_Not_Page_Allows_Get_And_Rejects_Post_With_Get_Head_Allow()
-    {
-        AuthorizationFilterContext getContext = CreateAuthContext("GET", null, isPageDescriptor: false);
-        _filter.OnAuthorization(getContext);
-        Assert.Null(getContext.Result);
-
-        AuthorizationFilterContext postContext = CreateAuthContext("POST", null, isPageDescriptor: false);
-
-        _filter.OnAuthorization(postContext);
-
-        StatusCodeResult statusCodeResult = Assert.IsType<StatusCodeResult>(postContext.Result);
-        Assert.Equal(StatusCodes.Status405MethodNotAllowed, statusCodeResult.StatusCode);
-        Assert.Equal("GET, HEAD", postContext.HttpContext.Response.Headers.Allow.ToString());
     }
 
     [Theory]

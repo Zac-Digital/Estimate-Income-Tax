@@ -15,32 +15,6 @@ test.describe('Journey Guards and Error Pages', () => {
         });
     }
 
-    for (const path of ['/salary', '/days', '/hours', '/state-pension']) {
-        for (const method of ['OPTIONS', 'PUT', 'DELETE', 'PATCH']) {
-            test(`${method} request to ${path} returns branded 405 Method Not Allowed`, async ({request}) => {
-                const response = await request.fetch(path, { method, maxRedirects: 0 });
-                expect(response.status()).toBe(405);
-                expect(response.headers()['allow']).toBe('GET, HEAD, POST');
-                const body = await response.text();
-                expect(body).toContain('Sorry, there is a problem with the service');
-                expect(body).toContain('Try again later.');
-            });
-        }
-    }
-
-    for (const path of ['/', '/check-answers']) {
-        for (const method of ['POST', 'OPTIONS', 'PUT', 'DELETE', 'PATCH']) {
-            test(`${method} request to ${path} returns branded 405 Method Not Allowed`, async ({request}) => {
-                const response = await request.fetch(path, { method, maxRedirects: 0 });
-                expect(response.status()).toBe(405);
-                expect(response.headers()['allow']).toBe('GET, HEAD');
-                const body = await response.text();
-                expect(body).toContain('Sorry, there is a problem with the service');
-                expect(body).toContain('Try again later.');
-            });
-        }
-    }
-
     test('Unknown route renders branded GOV.UK 404 page without journey redirect', async ({page}) => {
         const response = await page.goto('/does-not-exist');
         expect(response?.status()).toBe(404);

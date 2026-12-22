@@ -80,29 +80,6 @@ public static class Program
         }
 
         app.UseStatusCodePagesWithReExecute("/error/{0}");
-        app.Use(async (context, next) =>
-        {
-            bool isErrorReExecute =
-                context.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodeReExecuteFeature>() is not null ||
-                context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerPathFeature>() is not null;
-
-            if (!isErrorReExecute || HttpMethods.IsHead(context.Request.Method))
-            {
-                await next();
-                return;
-            }
-
-            string originalMethod = context.Request.Method;
-            context.Request.Method = HttpMethods.Get;
-            try
-            {
-                await next();
-            }
-            finally
-            {
-                context.Request.Method = originalMethod;
-            }
-        });
 
         RequestLocalizationOptions localisationOptions = new RequestLocalizationOptions()
             .SetDefaultCulture("en-GB")
