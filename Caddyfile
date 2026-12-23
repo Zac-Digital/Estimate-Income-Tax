@@ -1,8 +1,33 @@
-﻿ {
+﻿{
 	admin off
+	auto_https disable_redirects
+	https_port 8443
+	servers {
+		timeouts {
+			read_header 5s
+			read_body 10s
+			write 15s
+			idle 60s
+		}
+		max_header_size 16KiB
+	}
 }
 
 localhost, ingress {
 	tls internal
-	reverse_proxy estimate-income-tax:8080
+	request_body {
+		max_size 16KiB
+	}
+	header -Server
+	reverse_proxy estimate-income-tax:8080 {
+		header_down -Server
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 10s
+		}
+	}
+	handle_errors {
+		header -Server
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
 }
