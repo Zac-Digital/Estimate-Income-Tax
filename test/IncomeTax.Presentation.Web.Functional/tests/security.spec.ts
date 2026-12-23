@@ -34,7 +34,13 @@ function assertCoreSecurityHeaders(response: APIResponse): string {
     return nonce;
 }
 
-test.describe('HTTP Security Headers and Nonce CSP', () => {
+function extractAntiforgeryToken(html: string): string {
+    const match = /name="__RequestVerificationToken"[^>]*value="([^"]+)"/.exec(html);
+    expect(match).not.toBeNull();
+    return match![1];
+}
+
+test.describe('HTTP, Cookie, and Transport Security Hardening', () => {
     for (const [route, expectedStatus] of [
         ['/', 200],
         ['/salary', 200],
@@ -111,4 +117,129 @@ test.describe('HTTP Security Headers and Nonce CSP', () => {
             expect((conditionalResponse.headers()['cache-control'] ?? '').toLowerCase()).not.toContain('no-store');
         });
     }
+
+    test('Antiforgery and journey cookies use __Host- prefix with strict host-only attributes', async ({request}) => {
+        const getResponse = await request.get('/salary');
+        expect(getResponse.status()).toBe(200);
+
+        const antiforgeryCookies = getResponse
+            .headersArray()
+            .filter(header => header.name.toLowerCase() === 'set-cookie' &&
+                header.value.startsWith('__Host-IncomeTax.Antiforgery='));
+        expect(antiforgeryCookies).toHaveLength(1);
+        const antiforgeryHeader = antiforgeryCookies[0].value.toLowerCase();
+        expect(antiforgeryHeader).toContain('httponly');
+        expect(antiforgeryHeader).toContain('secure');
+        expect(antiforgeryHeader).toContain('path=/');
+        expect(antiforgeryHeader).toContain('samesite=strict');
+        expect(antiforgeryHeader).not.toContain('domain=');
+
+        const token = extractAntiforgeryToken(await getResponse.text());
+        const postResponse = await request.post('/salary', {
+            form: {
+                __RequestVerificationToken: token,
+                Amount: '35000',
+                Period: 'Year',
+            },
+            maxRedirects: 0,
+        });
+        expect(postResponse.status()).toBe(302);
+
+        const journeyCookies = postResponse
+            .headersArray()
+            .filter(header => header.name.toLowerCase() === 'set-cookie' &&
+                header.value.startsWith('__Host-IncomeTax.Journey='));
+        expect(journeyCookies).toHaveLength(1);
+        const journeyHeader = journeyCookies[0].value.toLowerCase();
+        expect(journeyHeader).toContain('httponly');
+        expect(journeyHeader).toContain('secure');
+        expect(journeyHeader).toContain('path=/');
+        expect(journeyHeader).toContain('samesite=lax');
+        expect(journeyHeader).not.toContain('domain=');
+    });
+
+    test('POST exceeding 16 KB body limit returns 413', async ({request}) => {
+        const oversizedBody = `Amount=${'9'.repeat(17 * 1024)}`;
+        const response = await request.post('/salary', {
+            headers: { 'content-type': 'application/x-www-form-urlencoded' },
+            data: oversizedBody,
+            maxRedirects: 0,
+        });
+
+        expect(response.status()).toBe(413);
+    });
+
+    test('POST exceeding 256-byte form value limit returns 400 GOV.UK error page without echoing input', async ({request}) => {
+        const getResponse = await request.get('/salary');
+        const token = extractAntiforgeryToken(await getResponse.text());
+        const oversizedMarker = `OVERSIZED_VALUE_MARKER_${'9'.repeat(260)}`;
+
+        const response = await request.post('/salary', {
+            form: {
+                __RequestVerificationToken: token,
+                Amount: oversizedMarker,
+                Period: 'Year',
+            },
+            maxRedirects: 0,
+        });
+
+        expect(response.status()).toBe(400);
+        assertCoreSecurityHeaders(response);
+        expect(response.headers()['cache-control']).toBe('no-store');
+
+        const body = await response.text();
+        expect(body).toContain('Sorry, there is a problem with the service');
+        expect(body).not.toContain('OVERSIZED_VALUE_MARKER_');
+    });
+
+    test('POST exceeding 256-byte form value limit with RequestVerificationToken header returns 400 with core security headers', async ({request}) => {
+        const getResponse = await request.get('/salary');
+        const token = extractAntiforgeryToken(await getResponse.text());
+        const oversizedMarker = `HEADER_TOKEN_OVERSIZED_MARKER_${'9'.repeat(260)}`;
+
+        const response = await request.post('/salary', {
+            headers: {
+                RequestVerificationToken: token,
+            },
+            form: {
+                Amount: oversizedMarker,
+                Period: 'Year',
+            },
+            maxRedirects: 0,
+        });
+
+        expect(response.status()).toBe(400);
+        assertCoreSecurityHeaders(response);
+        expect(response.headers()['cache-control']).toBe('no-store');
+
+        const body = await response.text();
+        expect(body).toContain('Sorry, there is a problem with the service');
+        expect(body).not.toContain('HEADER_TOKEN_OVERSIZED_MARKER_');
+    });
+
+    test('POST exceeding 16 form fields returns 400 GOV.UK error page', async ({request}) => {
+        const getResponse = await request.get('/salary');
+        const token = extractAntiforgeryToken(await getResponse.text());
+
+        const form: Record<string, string> = {
+            __RequestVerificationToken: token,
+            Amount: '35000',
+            Period: 'Year',
+        };
+        for (let index = 1; index <= 15; index++) {
+            form[`ExtraField${index}`] = '1';
+        }
+
+        const response = await request.post('/salary', {
+            form,
+            maxRedirects: 0,
+        });
+
+        expect(response.status()).toBe(400);
+        assertCoreSecurityHeaders(response);
+        expect(response.headers()['cache-control']).toBe('no-store');
+
+        const body = await response.text();
+        expect(body).toContain('Sorry, there is a problem with the service');
+    });
 });
