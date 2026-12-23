@@ -20,7 +20,11 @@ public sealed class OnPostJourneyValidatorTests
             HttpContext = new DefaultHttpContext()
         };
 
-        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
+        CookieServiceOptions options = new()
+        {
+            IdleTimeout = TimeSpan.FromMinutes(10),
+            AbsoluteTimeout = TimeSpan.FromMinutes(60)
+        };
         options.Cookie.Name = ".IncomeTax.Journey";
 
         _cookieService = new CookieService(
