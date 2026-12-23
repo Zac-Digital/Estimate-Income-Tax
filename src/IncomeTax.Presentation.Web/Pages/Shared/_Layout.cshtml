@@ -1,8 +1,12 @@
-﻿<!DOCTYPE html>
+﻿@using IncomeTax.Presentation.Web.Middleware
+@{
+    string cspNonce = SecurityHeadersMiddleware.GetCspNonce(Context);
+}
+<!DOCTYPE html>
 <html lang="en" class="govuk-template">
 @await Html.PartialAsync("_Head")
 <body class="govuk-template__body">
-<script>document.body.className += ' js-enabled' + ('noModule' in HTMLScriptElement.prototype ? ' govuk-frontend-supported' : '');</script>
+<script nonce="@cspNonce">document.body.className += ' js-enabled' + ('noModule' in HTMLScriptElement.prototype ? ' govuk-frontend-supported' : '');</script>
 <a href="#main-content" class="govuk-skip-link" data-module="govuk-skip-link">Skip to main content</a>
 @await Html.PartialAsync("_Header")
 <div class="govuk-width-container">
@@ -17,7 +21,7 @@
     </main>
 </div>
 @await Html.PartialAsync("_Footer")
-<script type="module">
+<script type="module" nonce="@cspNonce">
     import { initAll } from '/js/govuk-frontend.min.js'
     initAll()
 </script>

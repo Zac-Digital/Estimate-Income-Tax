@@ -41,7 +41,11 @@ public sealed class CookieServiceTests
 
     private static CookieServiceOptions CreateOptions(CookieSecurePolicy securePolicy = CookieSecurePolicy.Always)
     {
-        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
+        CookieServiceOptions options = new()
+        {
+            IdleTimeout = TimeSpan.FromMinutes(10),
+            AbsoluteTimeout = TimeSpan.FromMinutes(60)
+        };
         options.Cookie.Name = CookieName;
         options.Cookie.HttpOnly = true;
         options.Cookie.IsEssential = true;
@@ -102,7 +106,11 @@ public sealed class CookieServiceTests
     [InlineData("   ")]
     public void Constructor_When_CookieName_Is_Missing_Or_Whitespace_Throws(string? cookieName)
     {
-        CookieServiceOptions options = new() { IdleTimeout = TimeSpan.FromMinutes(10) };
+        CookieServiceOptions options = new()
+        {
+            IdleTimeout = TimeSpan.FromMinutes(10),
+            AbsoluteTimeout = TimeSpan.FromMinutes(60)
+        };
         if (cookieName is not null)
         {
             options.Cookie.Name = cookieName;
@@ -120,6 +128,29 @@ public sealed class CookieServiceTests
         options.IdleTimeout = TimeSpan.FromSeconds(seconds);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => CreateService(options));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(599)]
+    public void Constructor_When_AbsoluteTimeout_Is_Not_Positive_Or_Less_Than_IdleTimeout_Throws(int seconds)
+    {
+        CookieServiceOptions options = CreateOptions();
+        options.AbsoluteTimeout = TimeSpan.FromSeconds(seconds);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => CreateService(options));
+    }
+
+    [Fact]
+    public void Constructor_When_AbsoluteTimeout_Equals_IdleTimeout_Succeeds()
+    {
+        CookieServiceOptions options = CreateOptions();
+        options.AbsoluteTimeout = options.IdleTimeout;
+
+        (CookieService service, _) = CreateService(options);
+
+        Assert.Equal(JourneyState.Empty, service.GetState());
     }
 
     [Fact]
@@ -332,6 +363,154 @@ public sealed class CookieServiceTests
         AssertCookieDeleted(tamperedContext.Response);
     }
 
+    [Fact]
+    public void Clear_Strips_Earlier_Journey_Cookie_With_Different_Path_And_Preserves_Sibling_Cookies()
+    {
+        (CookieService request, DefaultHttpContext context) = CreateService();
+        context.Response.Headers.SetCookie = new StringValues([
+            $"{CookieName}=stale; path=/other",
+            $"{CookieName}.Other=keep; path=/"
+        ]);
+
+        request.Clear();
+
+        Assert.Equal(2, context.Response.Headers.SetCookie.Count);
+        Assert.Contains($"{CookieName}.Other=keep; path=/", context.Response.Headers.SetCookie.ToArray());
+        AssertCookieDeleted(context.Response);
+    }
+
+    [Fact]
+    public void GetState_When_Slid_Repeatedly_Clamps_IdleExpiry_And_Expires_At_AbsoluteTimeout()
+    {
+        DateTimeOffset start = _time.GetUtcNow();
+        DateTimeOffset expectedAbsoluteExpiry = start.AddMinutes(60);
+        JourneyState expected = new(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year);
+
+        (CookieService initialRequest, DefaultHttpContext initialContext) = CreateService();
+        initialRequest.SaveState(expected);
+        string currentCookie = ExtractCookieValue(initialContext.Response);
+
+        for (int step = 0; step < 6; step++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(9));
+            (CookieService slideRequest, DefaultHttpContext slideContext) = CreateService(requestCookieValue: currentCookie);
+            Assert.Equal(expected, slideRequest.GetState());
+            currentCookie = ExtractCookieValue(slideContext.Response);
+        }
+
+        // At T+54m, sliding +10m would exceed T+60m, so IdleExpiresAtUtc must be clamped to AbsoluteExpiresAtUtc.
+        using JsonDocument clampedPayload = JsonDocument.Parse(
+            _provider.CreateProtector(ProtectorPurpose).Unprotect(currentCookie));
+        Assert.Equal(expectedAbsoluteExpiry, clampedPayload.RootElement.GetProperty("IdleExpiresAtUtc").GetDateTimeOffset());
+        Assert.Equal(expectedAbsoluteExpiry, clampedPayload.RootElement.GetProperty("AbsoluteExpiresAtUtc").GetDateTimeOffset());
+
+        _time.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(59));
+        (CookieService justBeforeCap, DefaultHttpContext justBeforeContext) = CreateService(requestCookieValue: currentCookie);
+        Assert.Equal(expected, justBeforeCap.GetState());
+        currentCookie = ExtractCookieValue(justBeforeContext.Response);
+
+        _time.Advance(TimeSpan.FromSeconds(1));
+        (CookieService atCap, DefaultHttpContext atCapContext) = CreateService(requestCookieValue: currentCookie);
+        Assert.Equal(JourneyState.Empty, atCap.GetState());
+        AssertCookieDeleted(atCapContext.Response);
+    }
+
+    [Fact]
+    public void SaveState_And_UpdateState_Preserve_AbsoluteTimeout_From_Incoming_Cookie()
+    {
+        DateTimeOffset start = _time.GetUtcNow();
+        DateTimeOffset expectedAbsoluteExpiry = start.AddMinutes(60);
+
+        (CookieService seedRequest, DefaultHttpContext seedContext) = CreateService();
+        seedRequest.SaveState(new JourneyState(SalaryAmount: 450m, SalaryPeriod: SalaryPeriod.Day));
+        string cookieAfterSeed = ExtractCookieValue(seedContext.Response);
+
+        _time.Advance(TimeSpan.FromMinutes(8));
+        (CookieService saveRequest, DefaultHttpContext saveContext) = CreateService(requestCookieValue: cookieAfterSeed);
+        saveRequest.SaveState(new JourneyState(SalaryAmount: 500m, SalaryPeriod: SalaryPeriod.Day));
+        string cookieAfterSave = ExtractCookieValue(saveContext.Response);
+
+        using (JsonDocument payloadAfterSave = JsonDocument.Parse(
+            _provider.CreateProtector(ProtectorPurpose).Unprotect(cookieAfterSave)))
+        {
+            Assert.Equal(expectedAbsoluteExpiry, payloadAfterSave.RootElement.GetProperty("AbsoluteExpiresAtUtc").GetDateTimeOffset());
+        }
+
+        _time.Advance(TimeSpan.FromMinutes(8));
+        (CookieService updateRequest, DefaultHttpContext updateContext) = CreateService(requestCookieValue: cookieAfterSave);
+        updateRequest.UpdateState(state => state with { DaysWorked = 4m });
+        string currentCookie = ExtractCookieValue(updateContext.Response);
+
+        using (JsonDocument payloadAfterUpdate = JsonDocument.Parse(
+            _provider.CreateProtector(ProtectorPurpose).Unprotect(currentCookie)))
+        {
+            Assert.Equal(expectedAbsoluteExpiry, payloadAfterUpdate.RootElement.GetProperty("AbsoluteExpiresAtUtc").GetDateTimeOffset());
+        }
+
+        // Slide via SaveState until T+56m (4 minutes left on absolute cap), then verify expiry at T+60m.
+        for (int step = 0; step < 5; step++)
+        {
+            _time.Advance(TimeSpan.FromMinutes(8));
+            (CookieService slideSave, DefaultHttpContext slideContext) = CreateService(requestCookieValue: currentCookie);
+            slideSave.SaveState(new JourneyState(SalaryAmount: 500m + step, SalaryPeriod: SalaryPeriod.Day, DaysWorked: 4m));
+            currentCookie = ExtractCookieValue(slideContext.Response);
+        }
+
+        _time.Advance(TimeSpan.FromMinutes(4));
+        (CookieService expiredRequest, DefaultHttpContext expiredContext) = CreateService(requestCookieValue: currentCookie);
+        Assert.Equal(JourneyState.Empty, expiredRequest.GetState());
+        AssertCookieDeleted(expiredContext.Response);
+    }
+
+    [Fact]
+    public void SaveState_After_AbsoluteExpiry_Or_Clear_Starts_Fresh_AbsoluteTimeout()
+    {
+        (CookieService seedRequest, DefaultHttpContext seedContext) = CreateService();
+        seedRequest.SaveState(new JourneyState(SalaryAmount: 32768m, SalaryPeriod: SalaryPeriod.Year));
+        string initialCookie = ExtractCookieValue(seedContext.Response);
+
+        _time.Advance(TimeSpan.FromMinutes(60));
+        DateTimeOffset freshStart = _time.GetUtcNow();
+        (CookieService afterExpiryRequest, DefaultHttpContext afterExpiryContext) = CreateService(requestCookieValue: initialCookie);
+        afterExpiryRequest.SaveState(new JourneyState(SalaryAmount: 45000m, SalaryPeriod: SalaryPeriod.Year));
+
+        Assert.Single(afterExpiryContext.Response.Headers.SetCookie);
+        string cookieAfterExpiry = ExtractCookieValue(afterExpiryContext.Response);
+        using (JsonDocument payload = JsonDocument.Parse(
+            _provider.CreateProtector(ProtectorPurpose).Unprotect(cookieAfterExpiry)))
+        {
+            Assert.Equal(freshStart.AddMinutes(60), payload.RootElement.GetProperty("AbsoluteExpiresAtUtc").GetDateTimeOffset());
+        }
+
+        _time.Advance(TimeSpan.FromMinutes(20));
+        DateTimeOffset clearedStart = _time.GetUtcNow();
+        (CookieService clearAndSaveRequest, DefaultHttpContext clearAndSaveContext) = CreateService(requestCookieValue: cookieAfterExpiry);
+        clearAndSaveRequest.Clear();
+        clearAndSaveRequest.SaveState(new JourneyState(SalaryAmount: 55000m, SalaryPeriod: SalaryPeriod.Year));
+
+        Assert.Single(clearAndSaveContext.Response.Headers.SetCookie);
+        using JsonDocument payloadAfterClear = JsonDocument.Parse(
+            _provider.CreateProtector(ProtectorPurpose).Unprotect(ExtractCookieValue(clearAndSaveContext.Response)));
+        Assert.Equal(clearedStart.AddMinutes(60), payloadAfterClear.RootElement.GetProperty("AbsoluteExpiresAtUtc").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public void GetState_When_AbsoluteExpiry_Passed_Despite_Future_IdleExpiry_Returns_Empty_And_Deletes_Cookie()
+    {
+        DateTimeOffset now = _time.GetUtcNow();
+        string forgedPayload = _provider.CreateProtector(ProtectorPurpose).Protect(JsonSerializer.Serialize(new
+        {
+            IdleExpiresAtUtc = now.AddMinutes(5),
+            AbsoluteExpiresAtUtc = now,
+            State = new { SalaryAmount = 32768m, SalaryPeriod = "Year" }
+        }));
+
+        (CookieService service, DefaultHttpContext context) = CreateService(requestCookieValue: forgedPayload);
+
+        Assert.Equal(JourneyState.Empty, service.GetState());
+        AssertCookieDeleted(context.Response);
+    }
+
     [Theory]
     [InlineData("IncomeTax.Journey.Cookie")]
     [InlineData("")]
@@ -341,7 +520,8 @@ public sealed class CookieServiceTests
             .CreateProtector(purpose)
             .Protect(JsonSerializer.Serialize(new
             {
-                ExpiresAtUtc = _time.GetUtcNow().AddMinutes(10),
+                IdleExpiresAtUtc = _time.GetUtcNow().AddMinutes(10),
+                AbsoluteExpiresAtUtc = _time.GetUtcNow().AddMinutes(60),
                 State = new { SalaryAmount = 32768m, SalaryPeriod = "Year" }
             }));
 
@@ -354,9 +534,9 @@ public sealed class CookieServiceTests
     [Theory]
     [InlineData("not-json")]
     [InlineData("null")]
-    [InlineData("{\"ExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"State\":null}")]
-    [InlineData("{\"ExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"State\":{\"SalaryPeriod\":\"Unknown\"}}")]
-    [InlineData("{\"ExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"State\":{\"SalaryPeriod\":999}}")]
+    [InlineData("{\"IdleExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"AbsoluteExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"State\":null}")]
+    [InlineData("{\"IdleExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"AbsoluteExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"State\":{\"SalaryPeriod\":\"Unknown\"}}")]
+    [InlineData("{\"IdleExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"AbsoluteExpiresAtUtc\":\"2099-01-01T00:00:00Z\",\"State\":{\"SalaryPeriod\":999}}")]
     public void GetState_When_Decrypted_Payload_Is_Malformed_Returns_Empty_And_Deletes_Cookie(string rawJson)
     {
         string protectedMalformed = _provider.CreateProtector(ProtectorPurpose).Protect(rawJson);

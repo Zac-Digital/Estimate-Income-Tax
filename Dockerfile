@@ -31,7 +31,7 @@ COPY --from=build-node ["/src/IncomeTax.Presentation.Web/wwwroot/", "./src/Incom
 RUN dotnet publish src/IncomeTax.Presentation.Web/IncomeTax.Presentation.Web.csproj --no-restore --configuration Release
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a
-RUN apk add --no-cache icu-libs icu-data-full
+RUN apk add --no-cache icu-libs~78.1 icu-data-full~78.1
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
 USER app
 WORKDIR /app

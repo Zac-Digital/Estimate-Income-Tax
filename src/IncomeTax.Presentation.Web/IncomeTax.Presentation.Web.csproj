@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
     <ItemGroup>
+        <InternalsVisibleTo Include="IncomeTax.Presentation.Web.Unit" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\IncomeTax.Application\IncomeTax.Application.csproj" />
         <ProjectReference Include="..\IncomeTax.Domain\IncomeTax.Domain.csproj" />
     </ItemGroup>

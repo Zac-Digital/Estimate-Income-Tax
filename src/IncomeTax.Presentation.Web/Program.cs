@@ -2,8 +2,12 @@ using System.Diagnostics.CodeAnalysis;
 using IncomeTax.Application.Cookies;
 using IncomeTax.Application.Journey;
 using IncomeTax.Domain.Cookies;
+using IncomeTax.Presentation.Web.Configuration;
 using IncomeTax.Presentation.Web.Filters;
-using Microsoft.AspNetCore.HttpOverrides;
+using IncomeTax.Presentation.Web.Middleware;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace IncomeTax.Presentation.Web;
 
@@ -14,6 +18,18 @@ public static class Program
     {
         WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
+        builder.WebHost.ConfigureKestrel(options =>
+        {
+            options.AddServerHeader = false;
+            options.Limits.MaxRequestBodySize = SecurityOptionsConfigurator.MaxRequestBodyBytes;
+            options.Limits.MaxRequestHeadersTotalSize = SecurityOptionsConfigurator.MaxRequestBodyBytes;
+            options.Limits.MaxRequestLineSize = 4_096;
+            options.Limits.KeepAliveTimeout = TimeSpan.FromSeconds(60);
+            options.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(15);
+        });
+
+        builder.Services.Configure<FormOptions>(SecurityOptionsConfigurator.ConfigureFormOptions);
+
         builder.Services.AddRazorPages()
             .AddMvcOptions(options =>
             {
@@ -22,30 +38,31 @@ public static class Program
                     (_, fieldName) => $"{fieldName} must be a number");
             });
 
-        CookieSecurePolicy cookieSecurePolicy = builder.Environment.IsDevelopment()
-            ? CookieSecurePolicy.SameAsRequest
-            : CookieSecurePolicy.Always;
+        bool isDevelopment = builder.Environment.IsDevelopment();
 
         builder.Services.AddAntiforgery(options =>
-        {
-            options.Cookie.HttpOnly = true;
-            options.Cookie.SameSite = SameSiteMode.Strict;
-            options.Cookie.SecurePolicy = cookieSecurePolicy;
-        });
+            SecurityOptionsConfigurator.ConfigureAntiforgery(options, isDevelopment));
+
+        builder.Services.AddHsts(options =>
+            SecurityOptionsConfigurator.ConfigureHsts(options, builder.Configuration));
+
+        builder.Services.AddHttpsRedirection(SecurityOptionsConfigurator.ConfigureHttpsRedirection);
 
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddDataProtection();
+
+        IDataProtectionBuilder dataProtection = builder.Services
+            .AddDataProtection()
+            .SetApplicationName("IncomeTax");
+
+        string? dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+        if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+        {
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+        }
+
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.Configure<CookieServiceOptions>(options =>
-        {
-            options.IdleTimeout = TimeSpan.FromMinutes(10);
-            options.Cookie.Name = ".IncomeTax.Journey";
-            options.Cookie.HttpOnly = true;
-            options.Cookie.IsEssential = true;
-            options.Cookie.Path = "/";
-            options.Cookie.SameSite = SameSiteMode.Lax;
-            options.Cookie.SecurePolicy = cookieSecurePolicy;
-        });
+            SecurityOptionsConfigurator.ConfigureCookieService(options, isDevelopment));
 
         builder.Services.AddScoped<CookieService>();
         builder.Services.AddScoped<OnGetJourneyValidator>();
@@ -53,33 +70,55 @@ public static class Program
 
         WebApplication app = builder.Build();
 
-        ForwardedHeadersOptions forwardedHeadersOptions = new()
-        {
-            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
-            ForwardLimit = app.Configuration.GetValue<int?>("ForwardedHeaders:ForwardLimit") ?? 1
-        };
-
-        string[] knownProxies = app.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
-        foreach (string proxy in knownProxies)
-        {
-            forwardedHeadersOptions.KnownProxies.Add(System.Net.IPAddress.Parse(proxy));
-        }
-
-        string[] knownNetworks = app.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
-        foreach (string network in knownNetworks)
-        {
-            forwardedHeadersOptions.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
-        }
-
-        app.UseForwardedHeaders(forwardedHeadersOptions);
+        app.UseForwardedHeaders(SecurityOptionsConfigurator.CreateForwardedHeadersOptions(app.Configuration));
+        app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseExceptionHandler("/error/500");
+
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseHttpsRedirection();
+        }
+
+        app.UseStatusCodePagesWithReExecute("/error/{0}");
 
         if (!app.Environment.IsDevelopment())
         {
             app.UseHsts();
         }
 
-        app.UseStatusCodePagesWithReExecute("/error/{0}");
+        app.Use(async (context, next) =>
+        {
+            // Error re-execution preserves POST and form headers; clear the failed form feature so /error/{0} does not re-parse an oversized body.
+            bool isErrorReExecution =
+                context.Features.Get<IStatusCodeReExecuteFeature>() is not null ||
+                context.Features.Get<IExceptionHandlerFeature>() is not null;
+
+            if (isErrorReExecution)
+            {
+                context.Features.Set<IFormFeature>(new FormFeature(FormCollection.Empty));
+            }
+
+            try
+            {
+                if (!isErrorReExecution && context.Request.HasFormContentType)
+                {
+                    // Eagerly enforce FormOptions limits before MVC's FormValueProviderFactory turns InvalidDataException into a 200 ModelState error.
+                    await context.Request.ReadFormAsync(context.RequestAborted);
+                }
+
+                await next();
+            }
+            catch (InvalidDataException) when (!context.Response.HasStarted)
+            {
+                context.Response.Clear();
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            }
+            catch (BadHttpRequestException exception) when (!context.Response.HasStarted)
+            {
+                context.Response.Clear();
+                context.Response.StatusCode = exception.StatusCode;
+            }
+        });
 
         RequestLocalizationOptions localisationOptions = new RequestLocalizationOptions()
             .SetDefaultCulture("en-GB")
