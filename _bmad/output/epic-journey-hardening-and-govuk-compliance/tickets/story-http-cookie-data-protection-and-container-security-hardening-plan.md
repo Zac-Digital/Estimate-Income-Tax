@@ -94,6 +94,8 @@ context:
 - Placed `app.UseHsts()` inside `app.UseStatusCodePagesWithReExecute("/error/{0}")` so `Strict-Transport-Security` is re-applied during error re-execution after `context.Response.Clear()`.
 - In `Program.cs`, cleared `IFormFeature` to `FormCollection.Empty` during error re-execution, eagerly invoked `ReadFormAsync` on non-re-executed form requests inside the `try` block so `FormOptions` violations throw `InvalidDataException` even when antiforgery tokens arrive via the `RequestVerificationToken` header, and caught `BadHttpRequestException` alongside `InvalidDataException` so Kestrel's 16 KB cap returns `413` instead of `500`.
 
+- Switched the runtime stage in `Dockerfile` to `mcr.microsoft.com/dotnet/aspnet:10.0-alpine-extra@sha256:84b15b63c7852525262cc51a5bdd03739fb255c55e42107d8cc314740a83b36a` (user-approved) so `icu-libs` and `icu-data-full` are baked into the digest-pinned base image and managed automatically by Dependabot without `RUN apk add`.
+
 ## Plan Change Log
 
 ## Review Triage Log
@@ -133,7 +135,7 @@ Status: built
   - `src/IncomeTax.Presentation.Web/IncomeTax.Presentation.Web.csproj` — Added `InternalsVisibleTo` for `IncomeTax.Presentation.Web.Unit`.
   - `src/IncomeTax.Presentation.Web/Pages/Shared/_Layout.cshtml` — Added CSP `nonce` attribute to both inline `<script>` tags.
   - `src/IncomeTax.Presentation.Web/Program.cs` — Configured Kestrel caps/timeouts and `-Server`, Data Protection `SetApplicationName("IncomeTax")` + optional `KeysPath`, security configurators, `SecurityHeadersMiddleware`, `UseHttpsRedirection`, `UseHsts` inside `UseStatusCodePagesWithReExecute`, eager form-limit enforcement, and `InvalidDataException`/`BadHttpRequestException` error handling.
-  - `Dockerfile` — Pinned `icu-libs~78.1 icu-data-full~78.1`.
+  - `Dockerfile` — Switched runtime image to digest-pinned `mcr.microsoft.com/dotnet/aspnet:10.0-alpine-extra` (bundling `icu-libs` and `icu-data-full`) and removed `RUN apk add`.
   - `Caddyfile` — Hardened non-root `:8443` listener with 16 KiB body/header caps, proxy timeouts, and `-Server` on normal and error responses.
   - `compose.yaml` — Hardened both services (`read_only`, `cap_drop: [ALL]`, `no-new-privileges`, mem/PID limits, RAM `tmpfs`), non-root Caddy `65532:65532` bound to `127.0.0.1`, and `/28` bridge network.
   - `test/IncomeTax.Application.Unit/Cookies/CookieServiceTests.cs`, `OnGetJourneyValidatorTests.cs`, `OnPostJourneyValidatorTests.cs`, `test/IncomeTax.Presentation.Web.Unit/TestCookieServiceFactory.cs` — Set `AbsoluteTimeout` in helpers and added absolute expiry, clamping, and `Clear` deduplication tests.
