@@ -23,7 +23,7 @@ Web application simulating the GOV.UK Estimate Income Tax service, built with .N
 - Editing `test/`? Read `test/AGENTS.md` first — unit, mutation, Playwright, and WCAG test rules.
 - Editing `.github/`? Read `.github/AGENTS.md` first — workflow permissions, pinning, and zizmor rules.
 - Solution and central build/package config: `IncomeTax.slnx`, `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig`, `.config/dotnet-tools.json`.
-- App startup and middleware: `src/IncomeTax.Presentation.Web/Program.cs`; frontend build: `src/IncomeTax.Presentation.Web.Node/esbuild.config.js`; functional test harness: `test/IncomeTax.Presentation.Web.Functional/playwright.config.ts`.
+- App startup and middleware: `src/IncomeTax.Presentation.Web/Program.cs`; frontend build: `src/IncomeTax.Presentation.Web.Node/build.js`; functional test harness: `test/IncomeTax.Presentation.Web.Functional/playwright.config.ts`.
 - Planning and BMad outputs: `_bmad/output/`.
 
 ## Running and verifying
