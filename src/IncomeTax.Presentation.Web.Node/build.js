@@ -1,7 +1,7 @@
 import { cpSync, rmSync } from "node:fs";
 
-const outputDirectory = "../IncomeTax.Presentation.Web/wwwroot/";
 const govukDistDirectory = "./node_modules/govuk-frontend/dist/govuk";
+const outputDirectory = "../IncomeTax.Presentation.Web/wwwroot/";
 
 rmSync(outputDirectory, { force: true, recursive: true });
 
