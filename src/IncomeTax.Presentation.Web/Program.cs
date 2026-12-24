@@ -3,6 +3,7 @@ using IncomeTax.Application.Cookies;
 using IncomeTax.Application.Journey;
 using IncomeTax.Domain.Cookies;
 using IncomeTax.Presentation.Web.Filters;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 
 namespace IncomeTax.Presentation.Web;
@@ -34,11 +35,22 @@ public static class Program
         });
 
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddDataProtection();
+
+        IDataProtectionBuilder dataProtection = builder.Services
+            .AddDataProtection()
+            .SetApplicationName("IncomeTax");
+
+        string? dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+        if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+        {
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+        }
+
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.Configure<CookieServiceOptions>(options =>
         {
             options.IdleTimeout = TimeSpan.FromMinutes(10);
+            options.AbsoluteTimeout = TimeSpan.FromMinutes(60);
             options.Cookie.Name = ".IncomeTax.Journey";
             options.Cookie.HttpOnly = true;
             options.Cookie.IsEssential = true;

@@ -31,6 +31,7 @@ public sealed class CookieService
     private readonly string _cookieName;
 
     private JourneyState? _state;
+    private DateTimeOffset? _absoluteExpiresAtUtc;
     private bool _cookieWritten;
 
     public CookieService(
@@ -42,6 +43,7 @@ public sealed class CookieService
         CookieServiceOptions resolvedOptions = options.Value;
         ArgumentException.ThrowIfNullOrWhiteSpace(resolvedOptions.Cookie.Name);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(resolvedOptions.IdleTimeout, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(resolvedOptions.AbsoluteTimeout, resolvedOptions.IdleTimeout);
 
         _accessor = accessor;
         _protector = dataProtectionProvider.CreateProtector(ProtectorPurpose);
@@ -75,6 +77,7 @@ public sealed class CookieService
         }
 
         HttpContext context = GetHttpContext();
+        LoadState(context);
         _state = state;
         WriteCookie(context, state);
     }
@@ -92,6 +95,7 @@ public sealed class CookieService
     {
         HttpContext context = GetHttpContext();
         _state = JourneyState.Empty;
+        _absoluteExpiresAtUtc = null;
         DeleteCookie(context);
     }
 
@@ -113,15 +117,20 @@ public sealed class CookieService
             return _state;
         }
 
-        if (!TryReadPayload(rawCookie, out JourneyCookiePayload? payload) || payload.ExpiresAtUtc <= _timeProvider.GetUtcNow())
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        if (!TryReadPayload(rawCookie, out JourneyCookiePayload? payload) ||
+            payload.IdleExpiresAtUtc <= now ||
+            payload.AbsoluteExpiresAtUtc <= now)
         {
-            // Clear tampered, malformed, or idle-expired cookies from the browser immediately.
+            // Clear tampered, malformed, or expired cookies from the browser immediately.
             DeleteCookie(context);
             _state = JourneyState.Empty;
+            _absoluteExpiresAtUtc = null;
             return _state;
         }
 
         _state = payload.State;
+        _absoluteExpiresAtUtc = payload.AbsoluteExpiresAtUtc;
         return _state;
     }
 
@@ -147,9 +156,18 @@ public sealed class CookieService
             return;
         }
 
-        DateTimeOffset expiresAtUtc = _timeProvider.GetUtcNow().Add(_options.IdleTimeout);
+        DateTimeOffset now = _timeProvider.GetUtcNow();
+        DateTimeOffset absoluteExpiresAtUtc = _absoluteExpiresAtUtc ?? now.Add(_options.AbsoluteTimeout);
+        _absoluteExpiresAtUtc = absoluteExpiresAtUtc;
+
+        DateTimeOffset idleExpiresAtUtc = now.Add(_options.IdleTimeout);
+        if (idleExpiresAtUtc > absoluteExpiresAtUtc)
+        {
+            idleExpiresAtUtc = absoluteExpiresAtUtc;
+        }
+
         string protectedValue = _protector.Protect(
-            JsonSerializer.Serialize(new JourneyCookiePayload(expiresAtUtc, state), SerializerOptions));
+            JsonSerializer.Serialize(new JourneyCookiePayload(idleExpiresAtUtc, absoluteExpiresAtUtc, state), SerializerOptions));
 
         StripExistingJourneyCookieHeaders(context);
         context.Response.Cookies.Append(_cookieName, protectedValue, _options.Cookie.Build(context));
@@ -163,6 +181,7 @@ public sealed class CookieService
             return;
         }
 
+        StripExistingJourneyCookieHeaders(context);
         context.Response.Cookies.Delete(_cookieName, _options.Cookie.Build(context));
     }
 
@@ -176,5 +195,8 @@ public sealed class CookieService
         context.Response.Headers.SetCookie = new StringValues(otherCookies);
     }
 
-    private sealed record JourneyCookiePayload(DateTimeOffset ExpiresAtUtc, JourneyState State);
+    private sealed record JourneyCookiePayload(
+        DateTimeOffset IdleExpiresAtUtc,
+        DateTimeOffset AbsoluteExpiresAtUtc,
+        JourneyState State);
 }
