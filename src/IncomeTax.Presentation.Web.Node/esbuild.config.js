@@ -1,9 +1,47 @@
 ﻿import * as esbuild from "esbuild";
-import { sassPlugin } from "esbuild-sass-plugin";
+import * as sass from "sass";
 import { cpSync, rmSync } from "node:fs";
+import { dirname, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const stagingDirectory = "./out/";
 const outputDirectory = "../IncomeTax.Presentation.Web/wwwroot/";
+
+const sassPlugin = {
+    name: "sass",
+    setup(build) {
+        const packageImporter = new sass.NodePackageImporter(import.meta.dirname);
+
+        build.onLoad({ filter: /\.scss$/ }, ({ path }) => {
+            const result = sass.compile(path, {
+                importers: [packageImporter],
+                quietDeps: true,
+                sourceMap: true,
+                sourceMapIncludeSources: true
+            });
+
+            let contents = result.css;
+            if (result.sourceMap) {
+                const sourceMap = {
+                    ...result.sourceMap,
+                    sources: result.sourceMap.sources.map(source =>
+                        source.startsWith("file:")
+                            ? relative(dirname(path), fileURLToPath(source)).replaceAll("\\", "/")
+                            : source
+                    )
+                };
+                const encodedMap = Buffer.from(JSON.stringify(sourceMap)).toString("base64");
+                contents += `\n/*# sourceMappingURL=data:application/json;base64,${encodedMap} */`;
+            }
+
+            return {
+                contents,
+                loader: "css",
+                resolveDir: dirname(path)
+            };
+        });
+    }
+};
 
 rmSync(stagingDirectory, { force: true, recursive: true });
 
@@ -19,13 +57,7 @@ try {
             "/assets/*"
         ],
         plugins: [
-            sassPlugin({
-                loadPaths: [
-                    ".",
-                    "node_modules/govuk-frontend/dist"
-                ],
-                quietDeps: true
-            })
+            sassPlugin
         ],
         outfile: `${stagingDirectory}css/application.css`
     });

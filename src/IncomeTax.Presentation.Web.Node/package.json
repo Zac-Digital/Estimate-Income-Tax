@@ -22,7 +22,6 @@
   "homepage": "https://github.com/Zac-Digital/Estimate-Income-Tax#readme",
   "dependencies": {
     "esbuild": "0.28.2",
-    "esbuild-sass-plugin": "3.7.0",
     "govuk-frontend": "6.6.0",
     "sass": "2.1.0"
   }
