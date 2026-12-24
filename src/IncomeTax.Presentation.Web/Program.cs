@@ -3,6 +3,7 @@ using IncomeTax.Application.Cookies;
 using IncomeTax.Application.Journey;
 using IncomeTax.Domain.Cookies;
 using IncomeTax.Presentation.Web.Filters;
+using IncomeTax.Presentation.Web.Middleware;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 
@@ -29,6 +30,7 @@ public static class Program
 
         builder.Services.AddAntiforgery(options =>
         {
+            options.SuppressXFrameOptionsHeader = true;
             options.Cookie.HttpOnly = true;
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.Cookie.SecurePolicy = cookieSecurePolicy;
@@ -84,6 +86,7 @@ public static class Program
         }
 
         app.UseForwardedHeaders(forwardedHeadersOptions);
+        app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseExceptionHandler("/error/500");
 
         if (!app.Environment.IsDevelopment())
