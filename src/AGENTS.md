@@ -10,7 +10,7 @@ Applies when changing application source code or frontend build files under `src
 - `IncomeTax.Domain`: keep shared models, enums, and constants here; never add project references to other layers (its `Microsoft.AspNetCore.App` framework reference is intentional for `CookieBuilder`).
 - `IncomeTax.Application`: keep business logic, journey rules, and cookie services here; depend only on `IncomeTax.Domain` and minimum required platform types.
 - `IncomeTax.Presentation.Web`: keep Razor Pages, UI templates, and page filters here; put business logic and journey checks in `IncomeTax.Application`.
-- `IncomeTax.Presentation.Web.Node`: keep stylesheet sources and asset build scripts here; rebuild static assets after any style or frontend package change and never edit `wwwroot/` manually.
+- `IncomeTax.Presentation.Web.Node`: keep frontend asset build scripts and package configuration here; rebuild static assets after any frontend package change and never edit `wwwroot/` manually.
 - Omit code from coverage with `[ExcludeFromCodeCoverage]` only for simple startup or framework wrappers, and always include a `Justification`.
 
 ## Conventions that differ from defaults
