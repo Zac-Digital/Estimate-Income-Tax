@@ -49,13 +49,13 @@ test.describe('Journey Guards and Error Pages', () => {
 
     test('tampered journey cookie redirects to /salary and clears the cookie', async ({request}) => {
         const response = await request.get('/state-pension', {
-            headers: { cookie: '.IncomeTax.Journey=tampered-invalid-payload' },
+            headers: { cookie: '__Host-IncomeTax.Journey=tampered-invalid-payload' },
             maxRedirects: 0,
         });
 
         expect(response.status()).toBe(302);
         expect(response.headers()['location']).toBe('/salary');
-        expect(response.headers()['set-cookie']).toContain('.IncomeTax.Journey=;');
+        expect(response.headers()['set-cookie']).toContain('__Host-IncomeTax.Journey=;');
     });
 
     test('submitting /salary sets an encrypted, hardened journey session cookie', async ({page, context}) => {
@@ -66,10 +66,11 @@ test.describe('Journey Guards and Error Pages', () => {
         await expect(page).toHaveURL('/state-pension');
 
         const cookies = await context.cookies();
-        const journeyCookie = cookies.find(cookie => cookie.name === '.IncomeTax.Journey');
+        const journeyCookie = cookies.find(cookie => cookie.name === '__Host-IncomeTax.Journey');
         expect(journeyCookie).toBeDefined();
         expect(journeyCookie?.httpOnly).toBe(true);
         expect(journeyCookie?.secure).toBe(true);
+        expect(journeyCookie?.path).toBe('/');
         expect(journeyCookie?.sameSite).toBe('Lax');
         expect(journeyCookie?.expires).toBe(-1);
         expect(journeyCookie?.value).not.toContain('32768');
