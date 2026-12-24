@@ -10,9 +10,12 @@ function assertCoreSecurityHeaders(response: APIResponse): string {
     const headers = response.headers();
     const headerEntries = response.headersArray();
 
+    expect(headers['server']).toBeUndefined();
     expect(headers['x-content-type-options']).toBe('nosniff');
     expect(headers['referrer-policy']).toBe('no-referrer');
     expect(headers['permissions-policy']).toBe(EXPECTED_PERMISSIONS_POLICY);
+    expect(headers['strict-transport-security']).toBe('max-age=31536000; includeSubDomains');
+    expect(headers['strict-transport-security']).not.toContain('preload');
 
     const xFrameOptions = headerEntries.filter(header => header.name.toLowerCase() === 'x-frame-options');
     expect(xFrameOptions).toHaveLength(1);
@@ -40,7 +43,7 @@ function extractAntiforgeryToken(html: string): string {
     return match![1];
 }
 
-test.describe('HTTP, Cookie, and Transport Security Hardening', () => {
+test.describe('HTTP, Cookie, and Container Security Hardening', () => {
     for (const [route, expectedStatus] of [
         ['/', 200],
         ['/salary', 200],
@@ -158,7 +161,7 @@ test.describe('HTTP, Cookie, and Transport Security Hardening', () => {
         expect(journeyHeader).not.toContain('domain=');
     });
 
-    test('POST exceeding 16 KB body limit returns 413', async ({request}) => {
+    test('POST exceeding 16 KB body limit returns 413 without Server header', async ({request}) => {
         const oversizedBody = `Amount=${'9'.repeat(17 * 1024)}`;
         const response = await request.post('/salary', {
             headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -167,6 +170,7 @@ test.describe('HTTP, Cookie, and Transport Security Hardening', () => {
         });
 
         expect(response.status()).toBe(413);
+        expect(response.headers()['server']).toBeUndefined();
     });
 
     test('POST exceeding 256-byte form value limit returns 400 GOV.UK error page without echoing input', async ({request}) => {
@@ -192,7 +196,7 @@ test.describe('HTTP, Cookie, and Transport Security Hardening', () => {
         expect(body).not.toContain('OVERSIZED_VALUE_MARKER_');
     });
 
-    test('POST exceeding 256-byte form value limit with RequestVerificationToken header returns 400 with core security headers', async ({request}) => {
+    test('POST exceeding 256-byte form value limit with RequestVerificationToken header returns 400 with HSTS and core security headers', async ({request}) => {
         const getResponse = await request.get('/salary');
         const token = extractAntiforgeryToken(await getResponse.text());
         const oversizedMarker = `HEADER_TOKEN_OVERSIZED_MARKER_${'9'.repeat(260)}`;
