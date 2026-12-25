@@ -1,4 +1,4 @@
-FROM node:26-alpine@sha256:ef24c5053d50fdc3e4e56eb4e7ddb7861874ab0fdc797046ba897581deb8e868 AS build-node
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build-node
 WORKDIR /src/IncomeTax.Presentation.Web.Node
 
 COPY ["src/IncomeTax.Presentation.Web.Node/package.json", "."]
